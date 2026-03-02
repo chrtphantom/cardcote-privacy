@@ -1,0 +1,13 @@
+{
+  "name": "cardcote-functions",
+  "description": "Cloud Functions for CardCote — price alerts & daily digest",
+  "engines": {
+    "node": "18"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "firebase-functions": "^5.0.0",
+    "node-fetch": "^2.7.0"
+  }
+}
