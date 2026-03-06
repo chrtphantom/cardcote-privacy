@@ -9,7 +9,8 @@
  * Produits : Monthly, Yearly
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { log, warn, error } from '../utils/logger';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   initRevenueCat,
@@ -98,12 +99,12 @@ export const PremiumProvider = ({ children }) => {
         setMode('simulation');
         const val = await AsyncStorage.getItem(PREMIUM_KEY);
         setIsPremium(val === 'true');
-      } catch (e) {
-        console.error('[PremiumContext] Erreur initialisation:', e);
+      } catch (err) {
+        error('PremiumContext', 'Erreur initialisation', err);
         try {
           const val = await AsyncStorage.getItem(PREMIUM_KEY);
           setIsPremium(val === 'true');
-        } catch (err) {
+        } catch (_err) {
           // On reste en mode gratuit par defaut
         }
       } finally {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { COLORS, FONTS } from '../constants/theme';
 
@@ -18,9 +17,7 @@ const PriceChange = ({ value, label = '24h', type = 'price' }) => {
   return (
     <View style={styles.container}>
       {label && <Text style={styles.label}>{label}</Text>}
-      <Text style={[styles.value, { color }]}>
-        {formatValue()}
-      </Text>
+      <Text style={[styles.value, { color }]}>{formatValue()}</Text>
     </View>
   );
 };

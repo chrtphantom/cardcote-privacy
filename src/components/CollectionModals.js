@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
@@ -13,14 +12,16 @@ import { COLORS, FONTS, SIZES } from '../constants/theme';
  *   onExport (func) — Called with format ('csv' | 'text' | 'copy') when user selects export type
  *   exportFeedback (string|null) — Success message to show, or null if no feedback
  */
-const ExportModal = ({ visible, onClose, collectionCards, totalValue, onExport, exportFeedback }) => {
+const ExportModal = ({
+  visible,
+  onClose,
+  collectionCards,
+  totalValue,
+  onExport,
+  exportFeedback,
+}) => {
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity
         style={styles.exportModalOverlay}
         activeOpacity={1}
@@ -94,28 +95,21 @@ const AddCardModal = ({ visible, onClose, allCards, searchText, setSearchText, o
       <View style={styles.modalContent}>
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle}>Add Card to Collection</Text>
-          <TouchableOpacity
-            onPress={onClose}
-            accessibilityLabel="Close"
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons
-              name="close"
-              size={24}
-              color={COLORS.white}
-            />
+          <TouchableOpacity onPress={onClose} accessibilityLabel="Close" accessibilityRole="button">
+            <MaterialCommunityIcons name="close" size={24} color={COLORS.white} />
           </TouchableOpacity>
         </View>
 
         <FlatList
           data={allCards.filter(
-            card =>
-              !searchText ||
-              card.name.toLowerCase().includes(searchText.toLowerCase())
+            (card) => !searchText || card.name.toLowerCase().includes(searchText.toLowerCase())
           )}
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => item.id}
           scrollEnabled={true}
           style={styles.modalList}
+          initialNumToRender={10}
+          maxToRenderPerBatch={5}
+          windowSize={5}
           renderItem={({ item }) => (
             <TouchableOpacity
               style={styles.modalCard}
@@ -127,13 +121,19 @@ const AddCardModal = ({ visible, onClose, allCards, searchText, setSearchText, o
               accessibilityRole="button"
             >
               <View style={{ flex: 1, marginRight: SIZES.md }}>
-                <Text style={styles.modalCardName} numberOfLines={2}>{item.name}</Text>
+                <Text style={styles.modalCardName} numberOfLines={2}>
+                  {item.name}
+                </Text>
                 <Text style={styles.modalCardDetails}>
                   {item.set_name} • {item.rarity}
                 </Text>
               </View>
               <Text style={styles.modalCardPrice}>
-                ${(() => { const p = parseFloat(item.price || 0); return (p > 0 ? p : parseFloat(item.foilPrice || 0)).toFixed(2); })()}
+                $
+                {(() => {
+                  const p = parseFloat(item.price || 0);
+                  return (p > 0 ? p : parseFloat(item.foilPrice || 0)).toFixed(2);
+                })()}
               </Text>
             </TouchableOpacity>
           )}
@@ -171,12 +171,7 @@ const QuantityModal = ({
   onConfirm,
 }) => {
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.addModalOverlay}>
         <View style={styles.addModalCard}>
           <Text style={styles.addModalTitle}>Add to Collection</Text>
@@ -227,6 +222,7 @@ const styles = StyleSheet.create({
   exportModalContent: {
     backgroundColor: COLORS.card,
     borderRadius: SIZES.lg,
+    borderCurve: 'continuous',
     padding: SIZES.xl,
     width: '80%',
     alignItems: 'center',
@@ -250,6 +246,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.darkGray,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.lg,
     minWidth: 70,
   },
@@ -309,6 +306,7 @@ const styles = StyleSheet.create({
     padding: SIZES.md,
     margin: SIZES.md,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: COLORS.lightGray,
   },
@@ -348,6 +346,7 @@ const styles = StyleSheet.create({
   addModalCard: {
     backgroundColor: COLORS.card,
     borderRadius: 16,
+    borderCurve: 'continuous',
     padding: SIZES.xl,
     width: '100%',
   },
@@ -372,6 +371,7 @@ const styles = StyleSheet.create({
   addModalInput: {
     backgroundColor: COLORS.background,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     color: COLORS.white,
     fontSize: FONTS.heading,
@@ -389,6 +389,7 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: SIZES.md,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: COLORS.gray,
     alignItems: 'center',
@@ -401,6 +402,7 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: SIZES.md,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.accent,
     alignItems: 'center',
   },

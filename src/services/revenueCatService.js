@@ -12,7 +12,10 @@
  * Produits : Monthly, Yearly
  */
 
-import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+import { log, error } from '../utils/logger';
+
+const extra = Constants.expoConfig?.extra || {};
 
 // On charge RevenueCat dynamiquement pour eviter un crash dans Expo Go
 let Purchases = null;
@@ -24,7 +27,7 @@ let isRevenueCatAvailable = false;
 const ENTITLEMENT_ID = 'cardcote Pro';
 
 // Cle API RevenueCat (meme cle pour iOS et Android pour l'instant)
-const API_KEY = 'test_EPMasfVaSuBxjnDfjjYijnQEMKp';
+const API_KEY = extra.revenueCatApiKey || process.env.REVENUECAT_API_KEY || '';
 
 /**
  * Charge les modules RevenueCat.
@@ -39,8 +42,8 @@ const loadModules = () => {
     PAYWALL_RESULT = uiModule.PAYWALL_RESULT;
     isRevenueCatAvailable = true;
     return true;
-  } catch (error) {
-    console.log('[RevenueCat] Modules non disponibles (Expo Go?) — mode simulation actif');
+  } catch (_err) {
+    log('RevenueCat', 'Modules non disponibles (Expo Go?) — mode simulation actif');
     isRevenueCatAvailable = false;
     return false;
   }
@@ -71,10 +74,11 @@ export const initRevenueCat = async () => {
       appUserID: null,
     });
 
-    console.log('[RevenueCat] Initialise avec succes');
+    log('RevenueCat', 'Initialise avec succes');
     return true;
-  } catch (error) {
-    console.error('[RevenueCat] Erreur initialisation:', error);
+  } catch (err) {
+    error('RevenueCat', 'Erreur initialisation', err);
+    isRevenueCatAvailable = false;
     return false;
   }
 };
@@ -97,17 +101,17 @@ export const checkPremiumStatus = async () => {
     const entitlement = customerInfo.entitlements.active[ENTITLEMENT_ID];
 
     if (entitlement) {
-      console.log('[RevenueCat] Premium actif');
-      console.log('  Expire le :', entitlement.expirationDate);
-      console.log('  Renouvellement auto :', entitlement.willRenew);
-      console.log('  Produit :', entitlement.productIdentifier);
+      log('RevenueCat', 'Premium actif');
+      log('RevenueCat', '  Expire le : ' + entitlement.expirationDate);
+      log('RevenueCat', '  Renouvellement auto : ' + entitlement.willRenew);
+      log('RevenueCat', '  Produit : ' + entitlement.productIdentifier);
       return true;
     }
 
-    console.log('[RevenueCat] Pas d\'abonnement actif');
+    log('RevenueCat', "Pas d'abonnement actif");
     return false;
-  } catch (error) {
-    console.error('[RevenueCat] Erreur verification statut:', error);
+  } catch (err) {
+    error('RevenueCat', 'Erreur verification statut', err);
     return null;
   }
 };
@@ -121,8 +125,8 @@ export const getCustomerInfo = async () => {
 
   try {
     return await Purchases.getCustomerInfo();
-  } catch (error) {
-    console.error('[RevenueCat] Erreur customer info:', error);
+  } catch (err) {
+    error('RevenueCat', 'Erreur customer info', err);
     return null;
   }
 };
@@ -139,7 +143,12 @@ export const getCustomerInfo = async () => {
  */
 export const presentPaywall = async () => {
   if (!isRevenueCatAvailable || !RevenueCatUI || !PAYWALL_RESULT) {
-    return { purchased: false, restored: false, cancelled: false, error: 'RevenueCat non disponible' };
+    return {
+      purchased: false,
+      restored: false,
+      cancelled: false,
+      error: 'RevenueCat non disponible',
+    };
   }
 
   try {
@@ -149,31 +158,36 @@ export const presentPaywall = async () => {
 
     switch (result) {
       case PAYWALL_RESULT.PURCHASED:
-        console.log('[RevenueCat] Achat effectue via paywall');
+        log('RevenueCat', 'Achat effectue via paywall');
         return { purchased: true, restored: false, cancelled: false, error: null };
 
       case PAYWALL_RESULT.RESTORED:
-        console.log('[RevenueCat] Achats restaures via paywall');
+        log('RevenueCat', 'Achats restaures via paywall');
         return { purchased: false, restored: true, cancelled: false, error: null };
 
       case PAYWALL_RESULT.CANCELLED:
-        console.log('[RevenueCat] Paywall ferme par l\'utilisateur');
+        log('RevenueCat', "Paywall ferme par l'utilisateur");
         return { purchased: false, restored: false, cancelled: true, error: null };
 
       case PAYWALL_RESULT.NOT_PRESENTED:
-        console.log('[RevenueCat] Paywall non affiche');
-        return { purchased: false, restored: false, cancelled: false, error: 'Paywall non affiche' };
+        log('RevenueCat', 'Paywall non affiche');
+        return {
+          purchased: false,
+          restored: false,
+          cancelled: false,
+          error: 'Paywall non affiche',
+        };
 
       case PAYWALL_RESULT.ERROR:
-        console.log('[RevenueCat] Erreur paywall');
+        log('RevenueCat', 'Erreur paywall');
         return { purchased: false, restored: false, cancelled: false, error: 'Erreur paywall' };
 
       default:
         return { purchased: false, restored: false, cancelled: false, error: null };
     }
-  } catch (error) {
-    console.error('[RevenueCat] Erreur presentation paywall:', error);
-    return { purchased: false, restored: false, cancelled: false, error: error.message };
+  } catch (_err) {
+    error('RevenueCat', 'Erreur presentation paywall', _err);
+    return { purchased: false, restored: false, cancelled: false, error: _err.message };
   }
 };
 
@@ -183,7 +197,12 @@ export const presentPaywall = async () => {
  */
 export const presentPaywallIfNeeded = async () => {
   if (!isRevenueCatAvailable || !RevenueCatUI || !PAYWALL_RESULT) {
-    return { purchased: false, restored: false, alreadyPremium: false, error: 'RevenueCat non disponible' };
+    return {
+      purchased: false,
+      restored: false,
+      alreadyPremium: false,
+      error: 'RevenueCat non disponible',
+    };
   }
 
   try {
@@ -192,7 +211,7 @@ export const presentPaywallIfNeeded = async () => {
     });
 
     if (result === PAYWALL_RESULT.NOT_PRESENTED) {
-      console.log('[RevenueCat] Utilisateur deja premium, paywall non affiche');
+      log('RevenueCat', 'Utilisateur deja premium, paywall non affiche');
       return { purchased: false, restored: false, alreadyPremium: true, error: null };
     }
 
@@ -205,9 +224,9 @@ export const presentPaywallIfNeeded = async () => {
     }
 
     return { purchased: false, restored: false, alreadyPremium: false, error: null };
-  } catch (error) {
-    console.error('[RevenueCat] Erreur presentPaywallIfNeeded:', error);
-    return { purchased: false, restored: false, alreadyPremium: false, error: error.message };
+  } catch (_err) {
+    error('RevenueCat', 'Erreur presentPaywallIfNeeded', _err);
+    return { purchased: false, restored: false, alreadyPremium: false, error: _err.message };
   }
 };
 
@@ -228,10 +247,10 @@ export const getOfferings = async () => {
       return offerings.current.availablePackages;
     }
 
-    console.log('[RevenueCat] Aucune offre disponible');
+    log('RevenueCat', 'Aucune offre disponible');
     return [];
-  } catch (error) {
-    console.error('[RevenueCat] Erreur chargement offres:', error);
+  } catch (err) {
+    error('RevenueCat', 'Erreur chargement offres', err);
     return null;
   }
 };
@@ -250,12 +269,12 @@ export const purchasePackage = async (pkg) => {
     const hasAccess = typeof customerInfo.entitlements.active[ENTITLEMENT_ID] !== 'undefined';
 
     return { success: hasAccess, customerInfo, cancelled: false, error: null };
-  } catch (error) {
-    if (error.userCancelled) {
+  } catch (err) {
+    if (err.userCancelled) {
       return { success: false, cancelled: true, error: null };
     }
 
-    return { success: false, cancelled: false, error: error.message };
+    return { success: false, cancelled: false, error: err.message };
   }
 };
 
@@ -277,8 +296,8 @@ export const restorePurchases = async () => {
     const hasAccess = typeof customerInfo.entitlements.active[ENTITLEMENT_ID] !== 'undefined';
 
     return { success: hasAccess, customerInfo, error: null };
-  } catch (error) {
-    return { success: false, error: error.message };
+  } catch (err) {
+    return { success: false, error: err.message };
   }
 };
 
@@ -295,15 +314,15 @@ export const restorePurchases = async () => {
  */
 export const presentCustomerCenter = async () => {
   if (!isRevenueCatAvailable || !RevenueCatUI) {
-    console.log('[RevenueCat] Customer Center non disponible');
+    log('RevenueCat', 'Customer Center non disponible');
     return false;
   }
 
   try {
     await RevenueCatUI.presentCustomerCenter();
     return true;
-  } catch (error) {
-    console.error('[RevenueCat] Erreur Customer Center:', error);
+  } catch (err) {
+    error('RevenueCat', 'Erreur Customer Center', err);
     return false;
   }
 };

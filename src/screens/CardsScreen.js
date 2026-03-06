@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
+import { ROUTES } from '../constants/routes';
+import { error } from '../utils/logger';
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import {
   View,
   Text,
@@ -7,32 +9,33 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
-  Image,
   ScrollView,
   RefreshControl,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
-import { RARITY_COLORS, RARITY_ICONS, COLOR_ICONS, SET_ORDER, SUPERTYPE_ICON_MAP } from '../constants/cardConstants';
+import {
+  RARITY_COLORS,
+  RARITY_ICONS,
+  COLOR_ICONS,
+  SET_ORDER,
+  SUPERTYPE_ICON_MAP,
+} from '../constants/cardConstants';
 import { fetchAllCards } from '../services/api';
 import { addCardToCollection, getCollection } from '../services/storage';
 import { usePremium } from '../contexts/PremiumContext';
-import CardTile from '../components/CardTile';
 import SvgIcon from '../components/SvgIcon';
 import PremiumUpsellModal from '../components/PremiumUpsellModal';
-
-
 const CardsScreen = ({ navigation }) => {
   const { limits } = usePremium();
-
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <View style={{ flexDirection: 'row', gap: 16, marginRight: 16 }}>
           <TouchableOpacity
-            onPress={() => navigation.navigate('Watchlist')}
+            onPress={() => navigation.navigate(ROUTES.WATCHLIST)}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityLabel="Open watchlist"
             accessibilityRole="button"
@@ -40,7 +43,7 @@ const CardsScreen = ({ navigation }) => {
             <MaterialCommunityIcons name="star-outline" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => navigation.navigate('Settings')}
+            onPress={() => navigation.navigate(ROUTES.SETTINGS)}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityLabel="Settings"
             accessibilityRole="button"
@@ -51,7 +54,6 @@ const CardsScreen = ({ navigation }) => {
       ),
     });
   }, [navigation]);
-
   const [allCards, setAllCards] = useState([]);
   const [filteredCards, setFilteredCards] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,205 +76,297 @@ const CardsScreen = ({ navigation }) => {
   const [toastMessage, setToastMessage] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showUpsell, setShowUpsell] = useState(false);
-  const [error, setError] = useState(null);
-
+  const [cardsError, setCardsError] = useState(null);
   // A5 — Ref pour stocker l'ID du timer toast (evite les fuites memoire)
   const toastTimerRef = useRef(null);
-
+  const hasLoadedRef = useRef(false);
   // A5 — Cleanup du timer au demontage du composant
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadCards();
-      loadCollection();
-    }, [])
-  );
-
-  const loadCollection = async () => {
+  const loadCollection = useCallback(async () => {
     try {
       const col = await getCollection();
       setCollection(col);
-    } catch (e) {
-      console.error('Error loading collection:', e);
+    } catch (err) {
+      error('Cards', 'Error loading collection', err);
     }
-  };
-
-  const loadCards = async () => {
+  }, []);
+  const applyFilters = useCallback(
+    (
+      cards,
+      search,
+      setFilter,
+      colorFilter,
+      rarityFilter,
+      typeFilter,
+      superTypeFilter,
+      pMin = '',
+      pMax = ''
+    ) => {
+      let filtered = cards;
+      // Search filter
+      if (search.trim()) {
+        const query = search.toLowerCase();
+        filtered = filtered.filter(
+          (card) => card.name.toLowerCase().includes(query) || card.id.toLowerCase().includes(query)
+        );
+      }
+      // Set filter
+      if (setFilter) {
+        filtered = filtered.filter((card) => card.set_name === setFilter);
+      }
+      // Color filter
+      if (colorFilter) {
+        filtered = filtered.filter((card) => card.color && card.color.includes(colorFilter));
+      }
+      // Rarity filter
+      if (rarityFilter) {
+        filtered = filtered.filter((card) => card.rarity === rarityFilter);
+      }
+      // Type filter
+      if (typeFilter) {
+        filtered = filtered.filter((card) => card.type === typeFilter);
+      }
+      // Super Type filter
+      if (superTypeFilter) {
+        filtered = filtered.filter((card) => card.supertype === superTypeFilter);
+      }
+      // Price range filter
+      const minVal = parseFloat(pMin);
+      const maxVal = parseFloat(pMax);
+      if (!isNaN(minVal)) {
+        filtered = filtered.filter((card) => getCardPrice(card) >= minVal);
+      }
+      if (!isNaN(maxVal)) {
+        filtered = filtered.filter((card) => getCardPrice(card) <= maxVal);
+      }
+      setFilteredCards(filtered);
+    },
+    []
+  );
+  const loadCards = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
+      // Ne montrer le spinner que lors du tout premier chargement
+      if (!hasLoadedRef.current) {
+        setLoading(true);
+      }
+      setCardsError(null);
       const data = await fetchAllCards();
       const cardsArray = Array.isArray(data) ? data : [];
       setAllCards(cardsArray);
-
       // Extract unique sets, colors, and rarities (filter out empty values)
-      const uniqueSets = [...new Set(cardsArray.map(c => c.set_name).filter(v => v && v.trim()))]
-        .sort((a, b) => (SET_ORDER[a] ?? 99) - (SET_ORDER[b] ?? 99));
-      const uniqueColors = [...new Set(
-        cardsArray.flatMap(c => c.color || []).filter(v => v && v.trim())
-      )].sort();
-      const uniqueRarities = [...new Set(cardsArray.map(c => c.rarity).filter(v => v && v.trim()))].sort();
-      const uniqueTypes = [...new Set(cardsArray.map(c => c.type).filter(v => v && v.trim()))].sort();
-      const uniqueSuperTypes = [...new Set(cardsArray.map(c => c.supertype).filter(v => v && v.trim()))].sort();
-
+      const uniqueSets = [
+        ...new Set(cardsArray.map((c) => c.set_name).filter((v) => v && v.trim())),
+      ].sort((a, b) => (SET_ORDER[a] ?? 99) - (SET_ORDER[b] ?? 99));
+      const uniqueColors = [
+        ...new Set(cardsArray.flatMap((c) => c.color || []).filter((v) => v && v.trim())),
+      ].sort();
+      const uniqueRarities = [
+        ...new Set(cardsArray.map((c) => c.rarity).filter((v) => v && v.trim())),
+      ].sort();
+      const uniqueTypes = [
+        ...new Set(cardsArray.map((c) => c.type).filter((v) => v && v.trim())),
+      ].sort();
+      const uniqueSuperTypes = [
+        ...new Set(cardsArray.map((c) => c.supertype).filter((v) => v && v.trim())),
+      ].sort();
       setSets(uniqueSets);
       setColors(uniqueColors);
       setRarities(uniqueRarities);
       setTypes(uniqueTypes);
       setSuperTypes(uniqueSuperTypes);
-
       applyFilters(cardsArray, '', null, null, null, null, null, '', '');
+      hasLoadedRef.current = true;
     } catch (err) {
-      console.error('Error loading cards:', err);
-      setError('Unable to load cards. Check your connection.');
+      error('Cards', 'Error loading cards', err);
+      setCardsError('Unable to load cards. Check your connection.');
     } finally {
       setLoading(false);
     }
-  };
-
+  }, [applyFilters]);
+  useFocusEffect(
+    useCallback(() => {
+      loadCards();
+      loadCollection();
+    }, [loadCards, loadCollection])
+  );
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       const data = await fetchAllCards(true);
       const cardsArray = Array.isArray(data) ? data : [];
       setAllCards(cardsArray);
-      applyFilters(cardsArray, searchText, selectedSet, selectedColor, selectedRarity, selectedType, selectedSuperType, priceMin, priceMax);
+      applyFilters(
+        cardsArray,
+        searchText,
+        selectedSet,
+        selectedColor,
+        selectedRarity,
+        selectedType,
+        selectedSuperType,
+        priceMin,
+        priceMax
+      );
       await loadCollection();
-    } catch (error) {
-      console.error('Error refreshing cards:', error);
+    } catch (err) {
+      error('Cards', 'Error refreshing cards', err);
     } finally {
       setRefreshing(false);
     }
-  }, [searchText, selectedSet, selectedColor, selectedRarity, selectedType, selectedSuperType, priceMin, priceMax]);
-
+  }, [
+    applyFilters,
+    searchText,
+    selectedSet,
+    selectedColor,
+    selectedRarity,
+    selectedType,
+    selectedSuperType,
+    priceMin,
+    priceMax,
+    loadCollection,
+  ]);
   const getCardPrice = (card) => {
     const p = parseFloat(card.price || 0);
     return p > 0 ? p : parseFloat(card.foilPrice || 0);
   };
-
-  const applyFilters = (
-    cards,
-    search,
-    setFilter,
-    colorFilter,
-    rarityFilter,
-    typeFilter,
-    superTypeFilter,
-    pMin = '',
-    pMax = ''
-  ) => {
-    let filtered = cards;
-
-    // Search filter
-    if (search.trim()) {
-      const query = search.toLowerCase();
-      filtered = filtered.filter(
-        card =>
-          card.name.toLowerCase().includes(query) ||
-          card.id.toLowerCase().includes(query)
-      );
-    }
-
-    // Set filter
-    if (setFilter) {
-      filtered = filtered.filter(card => card.set_name === setFilter);
-    }
-
-    // Color filter
-    if (colorFilter) {
-      filtered = filtered.filter(
-        card => card.color && card.color.includes(colorFilter)
-      );
-    }
-
-    // Rarity filter
-    if (rarityFilter) {
-      filtered = filtered.filter(card => card.rarity === rarityFilter);
-    }
-
-    // Type filter
-    if (typeFilter) {
-      filtered = filtered.filter(card => card.type === typeFilter);
-    }
-
-    // Super Type filter
-    if (superTypeFilter) {
-      filtered = filtered.filter(card => card.supertype === superTypeFilter);
-    }
-
-    // Price range filter
-    const minVal = parseFloat(pMin);
-    const maxVal = parseFloat(pMax);
-    if (!isNaN(minVal)) {
-      filtered = filtered.filter(card => getCardPrice(card) >= minVal);
-    }
-    if (!isNaN(maxVal)) {
-      filtered = filtered.filter(card => getCardPrice(card) <= maxVal);
-    }
-
-    setFilteredCards(filtered);
-  };
-
   const handleSearch = (text) => {
     setSearchText(text);
-    applyFilters(allCards, text, selectedSet, selectedColor, selectedRarity, selectedType, selectedSuperType, priceMin, priceMax);
+    applyFilters(
+      allCards,
+      text,
+      selectedSet,
+      selectedColor,
+      selectedRarity,
+      selectedType,
+      selectedSuperType,
+      priceMin,
+      priceMax
+    );
   };
-
   const handleSetFilter = (set) => {
     const newSet = selectedSet === set ? null : set;
     setSelectedSet(newSet);
-    applyFilters(allCards, searchText, newSet, selectedColor, selectedRarity, selectedType, selectedSuperType, priceMin, priceMax);
+    applyFilters(
+      allCards,
+      searchText,
+      newSet,
+      selectedColor,
+      selectedRarity,
+      selectedType,
+      selectedSuperType,
+      priceMin,
+      priceMax
+    );
   };
-
   const handleColorFilter = (color) => {
     const newColor = selectedColor === color ? null : color;
     setSelectedColor(newColor);
-    applyFilters(allCards, searchText, selectedSet, newColor, selectedRarity, selectedType, selectedSuperType, priceMin, priceMax);
+    applyFilters(
+      allCards,
+      searchText,
+      selectedSet,
+      newColor,
+      selectedRarity,
+      selectedType,
+      selectedSuperType,
+      priceMin,
+      priceMax
+    );
   };
-
   const handleRarityFilter = (rarity) => {
     const newRarity = selectedRarity === rarity ? null : rarity;
     setSelectedRarity(newRarity);
-    applyFilters(allCards, searchText, selectedSet, selectedColor, newRarity, selectedType, selectedSuperType, priceMin, priceMax);
+    applyFilters(
+      allCards,
+      searchText,
+      selectedSet,
+      selectedColor,
+      newRarity,
+      selectedType,
+      selectedSuperType,
+      priceMin,
+      priceMax
+    );
   };
-
   const handleTypeFilter = (type) => {
     const newType = selectedType === type ? null : type;
     setSelectedType(newType);
-    applyFilters(allCards, searchText, selectedSet, selectedColor, selectedRarity, newType, selectedSuperType, priceMin, priceMax);
+    applyFilters(
+      allCards,
+      searchText,
+      selectedSet,
+      selectedColor,
+      selectedRarity,
+      newType,
+      selectedSuperType,
+      priceMin,
+      priceMax
+    );
   };
-
   const handleSuperTypeFilter = (superType) => {
     const newSuperType = selectedSuperType === superType ? null : superType;
     setSelectedSuperType(newSuperType);
-    applyFilters(allCards, searchText, selectedSet, selectedColor, selectedRarity, selectedType, newSuperType, priceMin, priceMax);
+    applyFilters(
+      allCards,
+      searchText,
+      selectedSet,
+      selectedColor,
+      selectedRarity,
+      selectedType,
+      newSuperType,
+      priceMin,
+      priceMax
+    );
   };
-
   const handlePriceMinChange = (text) => {
     setPriceMin(text);
-    applyFilters(allCards, searchText, selectedSet, selectedColor, selectedRarity, selectedType, selectedSuperType, text, priceMax);
+    applyFilters(
+      allCards,
+      searchText,
+      selectedSet,
+      selectedColor,
+      selectedRarity,
+      selectedType,
+      selectedSuperType,
+      text,
+      priceMax
+    );
   };
-
   const handlePriceMaxChange = (text) => {
     setPriceMax(text);
-    applyFilters(allCards, searchText, selectedSet, selectedColor, selectedRarity, selectedType, selectedSuperType, priceMin, text);
+    applyFilters(
+      allCards,
+      searchText,
+      selectedSet,
+      selectedColor,
+      selectedRarity,
+      selectedType,
+      selectedSuperType,
+      priceMin,
+      text
+    );
   };
-
   const handlePriceReset = () => {
     setPriceMin('');
     setPriceMax('');
-    applyFilters(allCards, searchText, selectedSet, selectedColor, selectedRarity, selectedType, selectedSuperType, '', '');
+    applyFilters(
+      allCards,
+      searchText,
+      selectedSet,
+      selectedColor,
+      selectedRarity,
+      selectedType,
+      selectedSuperType,
+      '',
+      ''
+    );
   };
-
   const handleCardPress = (card) => {
-    navigation.navigate('CardDetail', { card });
+    navigation.navigate(ROUTES.CARD_DETAIL, { card });
   };
-
   const handleQuickAdd = async (card) => {
     try {
       // Check Free limit if it's a new card
@@ -284,26 +378,23 @@ const CardsScreen = ({ navigation }) => {
         }
       }
       const newQty = await addCardToCollection(card.id, 1);
-      setCollection(prev => ({ ...prev, [card.id]: newQty }));
+      setCollection((prev) => ({ ...prev, [card.id]: newQty }));
       setToastMessage(`${card.name} added (x${newQty})`);
       // A5 — Timer securise : annule le precedent avant d'en creer un nouveau
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       toastTimerRef.current = setTimeout(() => setToastMessage(null), 1800);
-    } catch (e) {
-      console.error('Error quick adding card:', e);
+    } catch (err) {
+      error('Cards', 'Error quick adding card', err);
     }
   };
-
   // Type SVG icon URLs from riftbound.gg (dynamic, no centralized map needed)
   const getTypeIconUrl = (name) =>
     `https://static.dotgg.gg/riftbound/type/${name.toLowerCase()}.svg`;
-
   // Super Type → icon URL using centralized SUPERTYPE_ICON_MAP
   const getSuperTypeIconUrl = (name) => {
     const mapped = SUPERTYPE_ICON_MAP[name] || name.toLowerCase();
     return `https://static.dotgg.gg/riftbound/type/${mapped}.svg`;
   };
-
   const FilterChip = ({ label, isActive, onPress }) => (
     <TouchableOpacity
       style={[styles.chip, isActive && styles.chipActive]}
@@ -311,12 +402,9 @@ const CardsScreen = ({ navigation }) => {
       accessibilityLabel={`${label} filter`}
       accessibilityRole="button"
     >
-      <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
-        {label}
-      </Text>
+      <Text style={[styles.chipText, isActive && styles.chipTextActive]}>{label}</Text>
     </TouchableOpacity>
   );
-
   const ColorChip = ({ color, isActive, onPress }) => (
     <TouchableOpacity
       style={[styles.colorChip, isActive && styles.colorChipActive]}
@@ -324,14 +412,9 @@ const CardsScreen = ({ navigation }) => {
       accessibilityLabel={`${color} filter`}
       accessibilityRole="button"
     >
-      <Image
-        source={{ uri: COLOR_ICONS[color] }}
-        style={styles.colorIcon}
-        resizeMode="contain"
-      />
+      <Image source={{ uri: COLOR_ICONS[color] }} style={styles.colorIcon} resizeMode="contain" />
     </TouchableOpacity>
   );
-
   const RarityChip = ({ rarity, isActive, onPress }) => {
     const rc = RARITY_COLORS[rarity] || COLORS.accent;
     return (
@@ -348,7 +431,6 @@ const CardsScreen = ({ navigation }) => {
       </TouchableOpacity>
     );
   };
-
   const TypeChip = ({ type, isActive, onPress }) => (
     <TouchableOpacity
       style={[styles.rarityChip, isActive && styles.chipActive]}
@@ -357,12 +439,9 @@ const CardsScreen = ({ navigation }) => {
       accessibilityRole="button"
     >
       <SvgIcon uri={getTypeIconUrl(type)} width={18} height={18} />
-      <Text style={[styles.rarityChipText, isActive && styles.chipTextActive]}>
-        {type}
-      </Text>
+      <Text style={[styles.rarityChipText, isActive && styles.chipTextActive]}>{type}</Text>
     </TouchableOpacity>
   );
-
   const SuperTypeChip = ({ superType, isActive, onPress }) => (
     <TouchableOpacity
       style={[styles.rarityChip, isActive && styles.chipActive]}
@@ -371,12 +450,9 @@ const CardsScreen = ({ navigation }) => {
       accessibilityRole="button"
     >
       <SvgIcon uri={getSuperTypeIconUrl(superType)} width={18} height={18} />
-      <Text style={[styles.rarityChipText, isActive && styles.chipTextActive]}>
-        {superType}
-      </Text>
+      <Text style={[styles.rarityChipText, isActive && styles.chipTextActive]}>{superType}</Text>
     </TouchableOpacity>
   );
-
   if (loading && !allCards.length) {
     return (
       <View style={styles.container}>
@@ -384,28 +460,27 @@ const CardsScreen = ({ navigation }) => {
       </View>
     );
   }
-
   if (error && !loading && !allCards.length) {
     return (
       <View style={[styles.container, styles.errorContainer]}>
         <MaterialCommunityIcons name="wifi-off" size={48} color={COLORS.gray} />
         <Text style={styles.errorText}>{error}</Text>
-        <TouchableOpacity style={styles.retryBtn} onPress={loadCards} accessibilityLabel="Retry loading cards" accessibilityRole="button">
+        <TouchableOpacity
+          style={styles.retryBtn}
+          onPress={loadCards}
+          accessibilityLabel="Retry loading cards"
+          accessibilityRole="button"
+        >
           <Text style={styles.retryBtnText}>Retry</Text>
         </TouchableOpacity>
       </View>
     );
   }
-
   const ListHeader = () => (
     <View>
       {/* Search Bar */}
       <View style={styles.searchBar}>
-        <MaterialCommunityIcons
-          name="magnify"
-          size={20}
-          color={COLORS.gray}
-        />
+        <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search by name or ID..."
@@ -422,15 +497,10 @@ const CardsScreen = ({ navigation }) => {
             accessibilityLabel="Clear search"
             accessibilityRole="button"
           >
-            <MaterialCommunityIcons
-              name="close"
-              size={20}
-              color={COLORS.gray}
-            />
+            <MaterialCommunityIcons name="close" size={20} color={COLORS.gray} />
           </TouchableOpacity>
         ) : null}
       </View>
-
       {/* Filters */}
       <View style={styles.filtersContainer}>
         {/* Set Filter */}
@@ -439,7 +509,7 @@ const CardsScreen = ({ navigation }) => {
             <Text style={styles.filterLabel}>Set</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.singleRow}>
-                {sets.map(set => (
+                {sets.map((set) => (
                   <FilterChip
                     key={`set-${set}`}
                     label={set}
@@ -451,13 +521,12 @@ const CardsScreen = ({ navigation }) => {
             </ScrollView>
           </View>
         )}
-
         {/* Rarity Filter */}
         {rarities.length > 0 && (
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>Rarity</Text>
             <View style={styles.filterRow}>
-              {rarities.map(rarity => (
+              {rarities.map((rarity) => (
                 <RarityChip
                   key={`rarity-${rarity}`}
                   rarity={rarity}
@@ -468,14 +537,13 @@ const CardsScreen = ({ navigation }) => {
             </View>
           </View>
         )}
-
         {/* Color Filter */}
         {colors.length > 0 && (
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>Color</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.colorRow}>
-                {colors.map(color => (
+                {colors.map((color) => (
                   <ColorChip
                     key={`color-${color}`}
                     color={color}
@@ -487,7 +555,6 @@ const CardsScreen = ({ navigation }) => {
             </ScrollView>
           </View>
         )}
-
         {/* More Filters Toggle */}
         <TouchableOpacity
           style={styles.moreFiltersBtn}
@@ -505,13 +572,12 @@ const CardsScreen = ({ navigation }) => {
             {showMoreFilters ? 'Fewer filters' : 'More filters'}
           </Text>
         </TouchableOpacity>
-
         {/* Type Filter (hidden by default) */}
         {showMoreFilters && types.length > 0 && (
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>Type</Text>
             <View style={styles.filterRow}>
-              {types.map(type => (
+              {types.map((type) => (
                 <TypeChip
                   key={`type-${type}`}
                   type={type}
@@ -522,13 +588,12 @@ const CardsScreen = ({ navigation }) => {
             </View>
           </View>
         )}
-
         {/* Super Type Filter (hidden by default) */}
         {showMoreFilters && superTypes.length > 0 && (
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>Super Type</Text>
             <View style={styles.filterRow}>
-              {superTypes.map(superType => (
+              {superTypes.map((superType) => (
                 <SuperTypeChip
                   key={`supertype-${superType}`}
                   superType={superType}
@@ -539,14 +604,19 @@ const CardsScreen = ({ navigation }) => {
             </View>
           </View>
         )}
-
         {/* C6 — Price Range Filter (hidden by default) */}
         {showMoreFilters && (
           <View style={styles.priceRangeContainer}>
             <View style={styles.priceRangeHeader}>
               <Text style={styles.filterLabel}>Price ($)</Text>
               {(priceMin !== '' || priceMax !== '') && (
-                <TouchableOpacity onPress={handlePriceReset} style={styles.priceResetBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Reset price filter" accessibilityRole="button">
+                <TouchableOpacity
+                  onPress={handlePriceReset}
+                  style={styles.priceResetBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityLabel="Reset price filter"
+                  accessibilityRole="button"
+                >
                   <MaterialCommunityIcons name="close" size={12} color={COLORS.gray} />
                   <Text style={styles.priceResetText}>Reset</Text>
                 </TouchableOpacity>
@@ -581,14 +651,18 @@ const CardsScreen = ({ navigation }) => {
             </View>
             {(priceMin !== '' || priceMax !== '') && (
               <Text style={styles.priceRangeHint}>
-                {priceMin && priceMax ? `$${priceMin} — $${priceMax}` : priceMin ? `≥ $${priceMin}` : `≤ $${priceMax}`}
-                {' · '}{filteredCards.length} result{filteredCards.length !== 1 ? 's' : ''}
+                {priceMin && priceMax
+                  ? `$${priceMin} — $${priceMax}`
+                  : priceMin
+                    ? `≥ $${priceMin}`
+                    : `≤ $${priceMax}`}
+                {' · '}
+                {filteredCards.length} result{filteredCards.length !== 1 ? 's' : ''}
               </Text>
             )}
           </View>
         )}
       </View>
-
       {/* View Toggle + Count */}
       <View style={styles.viewBar}>
         <Text style={styles.viewCount}>{filteredCards.length} cards</Text>
@@ -599,7 +673,11 @@ const CardsScreen = ({ navigation }) => {
             accessibilityLabel="Grid 2 columns view"
             accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="view-grid" size={18} color={viewMode === 'grid' ? COLORS.white : COLORS.gray} />
+            <MaterialCommunityIcons
+              name="view-grid"
+              size={18}
+              color={viewMode === 'grid' ? COLORS.white : COLORS.gray}
+            />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.viewToggleBtn, viewMode === 'grid4' && styles.viewToggleBtnActive]}
@@ -607,7 +685,11 @@ const CardsScreen = ({ navigation }) => {
             accessibilityLabel="Grid 4 columns view"
             accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="view-module" size={18} color={viewMode === 'grid4' ? COLORS.white : COLORS.gray} />
+            <MaterialCommunityIcons
+              name="view-module"
+              size={18}
+              color={viewMode === 'grid4' ? COLORS.white : COLORS.gray}
+            />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.viewToggleBtn, viewMode === 'list' && styles.viewToggleBtnActive]}
@@ -615,26 +697,58 @@ const CardsScreen = ({ navigation }) => {
             accessibilityLabel="List view"
             accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="view-list" size={18} color={viewMode === 'list' ? COLORS.white : COLORS.gray} />
+            <MaterialCommunityIcons
+              name="view-list"
+              size={18}
+              color={viewMode === 'list' ? COLORS.white : COLORS.gray}
+            />
           </TouchableOpacity>
         </View>
       </View>
     </View>
   );
-
+  const hasActiveFilters =
+    searchText ||
+    selectedSet ||
+    selectedColor ||
+    selectedRarity ||
+    selectedType ||
+    priceMin ||
+    priceMax;
+  const handleClearAllFilters = () => {
+    setSearchText('');
+    setSelectedSet(null);
+    setSelectedColor(null);
+    setSelectedRarity(null);
+    setSelectedType(null);
+    setSelectedSuperType(null);
+    setPriceMin('');
+    setPriceMax('');
+  };
   const EmptyList = (
     <View style={styles.emptyContainer}>
+      <MaterialCommunityIcons name="card-search-outline" size={48} color={COLORS.gray} />
       <Text style={styles.emptyText}>No cards found</Text>
+      {hasActiveFilters && (
+        <TouchableOpacity
+          style={styles.clearFiltersBtn}
+          onPress={handleClearAllFilters}
+          accessibilityLabel="Clear all filters"
+          accessibilityRole="button"
+        >
+          <MaterialCommunityIcons name="filter-remove" size={16} color={COLORS.white} />
+          <Text style={styles.clearFiltersBtnText}>Clear all filters</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
-
   return (
     <View style={styles.container}>
       {viewMode === 'grid' && (
         <FlatList
           key="grid2"
           data={filteredCards}
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={styles.gridContent}
@@ -657,7 +771,12 @@ const CardsScreen = ({ navigation }) => {
                 accessibilityRole="button"
               >
                 <View style={styles.gridTileImageWrap}>
-                  <Image source={{ uri: item.image }} style={styles.gridTileImage} resizeMode="cover" />
+                  <Image
+                    source={{ uri: item.image }}
+                    style={styles.gridTileImage}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
                   {/* Owned badge */}
                   {collection[item.id] > 0 && (
                     <View
@@ -681,20 +800,25 @@ const CardsScreen = ({ navigation }) => {
                 </View>
               </TouchableOpacity>
               <View style={styles.gridTileInfo}>
-                <Text style={styles.gridTileName} numberOfLines={2}>{item.name}</Text>
+                <Text style={styles.gridTileName} numberOfLines={2}>
+                  {item.name}
+                </Text>
                 <Text style={styles.gridTilePrice}>${getCardPrice(item).toFixed(2)}</Text>
               </View>
             </View>
           )}
           ListEmptyComponent={EmptyList}
+          initialNumToRender={10}
+          maxToRenderPerBatch={5}
+          windowSize={5}
+          removeClippedSubviews={true}
         />
       )}
-
       {viewMode === 'grid4' && (
         <FlatList
           key="grid4"
           data={filteredCards}
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => item.id}
           numColumns={4}
           columnWrapperStyle={styles.grid4Row}
           contentContainerStyle={styles.gridContent}
@@ -717,7 +841,12 @@ const CardsScreen = ({ navigation }) => {
                 accessibilityRole="button"
               >
                 <View style={{ position: 'relative' }}>
-                  <Image source={{ uri: item.image }} style={styles.cardImageGrid4} resizeMode="cover" />
+                  <Image
+                    source={{ uri: item.image }}
+                    style={styles.cardImageGrid4}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
                   {collection[item.id] > 0 && (
                     <View
                       style={styles.ownedBadgeMini}
@@ -739,19 +868,24 @@ const CardsScreen = ({ navigation }) => {
                   </TouchableOpacity>
                 </View>
               </TouchableOpacity>
-              <Text style={styles.cardNameGrid4} numberOfLines={1}>{item.name}</Text>
+              <Text style={styles.cardNameGrid4} numberOfLines={1}>
+                {item.name}
+              </Text>
               <Text style={styles.cardPriceGrid4}>${getCardPrice(item).toFixed(2)}</Text>
             </View>
           )}
           ListEmptyComponent={EmptyList}
+          initialNumToRender={12}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews={true}
         />
       )}
-
       {viewMode === 'list' && (
         <FlatList
           key="list"
           data={filteredCards}
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => item.id}
           contentContainerStyle={styles.gridContent}
           ListHeaderComponent={ListHeader}
           refreshControl={
@@ -772,7 +906,12 @@ const CardsScreen = ({ navigation }) => {
               accessibilityRole="button"
             >
               <View style={{ position: 'relative' }}>
-                <Image source={{ uri: item.image }} style={styles.cardImageList} resizeMode="cover" />
+                <Image
+                  source={{ uri: item.image }}
+                  style={styles.cardImageList}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                />
                 {collection[item.id] > 0 && (
                   <View
                     style={styles.ownedBadgeList}
@@ -784,8 +923,12 @@ const CardsScreen = ({ navigation }) => {
                 )}
               </View>
               <View style={styles.cardInfoList}>
-                <Text style={styles.cardNameList} numberOfLines={1}>{item.name}</Text>
-                <Text style={styles.cardSetList}>{item.set_name} • {item.rarity}</Text>
+                <Text style={styles.cardNameList} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text style={styles.cardSetList}>
+                  {item.set_name} • {item.rarity}
+                </Text>
               </View>
               <Text style={styles.cardPriceList}>${getCardPrice(item).toFixed(2)}</Text>
               <TouchableOpacity
@@ -800,9 +943,12 @@ const CardsScreen = ({ navigation }) => {
             </TouchableOpacity>
           )}
           ListEmptyComponent={EmptyList}
+          initialNumToRender={10}
+          maxToRenderPerBatch={5}
+          windowSize={5}
+          removeClippedSubviews={true}
         />
       )}
-
       {/* Toast notification */}
       {toastMessage && (
         <View style={styles.toast}>
@@ -810,17 +956,18 @@ const CardsScreen = ({ navigation }) => {
           <Text style={styles.toastText}>{toastMessage}</Text>
         </View>
       )}
-
       <PremiumUpsellModal
         visible={showUpsell}
         onClose={() => setShowUpsell(false)}
-        onUpgrade={() => { setShowUpsell(false); navigation.navigate('Settings'); }}
+        onUpgrade={() => {
+          setShowUpsell(false);
+          navigation.navigate(ROUTES.SETTINGS);
+        }}
         trigger="collection"
       />
     </View>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -835,6 +982,7 @@ const styles = StyleSheet.create({
     marginBottom: SIZES.md,
     paddingHorizontal: SIZES.md,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     height: 44,
   },
   searchInput: {
@@ -849,6 +997,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     backgroundColor: COLORS.card,
     borderRadius: 10,
+    borderCurve: 'continuous',
     padding: 10,
   },
   priceRangeHeader: {
@@ -866,6 +1015,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     minHeight: 32,
     borderRadius: 10,
+    borderCurve: 'continuous',
   },
   priceResetText: {
     color: COLORS.gray,
@@ -882,6 +1032,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.darkGray,
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: 10,
     height: 34,
     borderWidth: 1,
@@ -933,6 +1084,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
@@ -976,6 +1128,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
@@ -996,6 +1149,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
@@ -1017,6 +1171,7 @@ const styles = StyleSheet.create({
     width: '48%',
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   gridTileImageWrap: {
@@ -1049,6 +1204,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(233,69,96,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1059,6 +1215,7 @@ const styles = StyleSheet.create({
     left: 6,
     backgroundColor: COLORS.success,
     borderRadius: 10,
+    borderCurve: 'continuous',
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -1073,6 +1230,7 @@ const styles = StyleSheet.create({
     left: 3,
     backgroundColor: COLORS.success,
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
@@ -1085,9 +1243,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 3,
     right: 3,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(233,69,96,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1105,6 +1264,7 @@ const styles = StyleSheet.create({
     left: 2,
     backgroundColor: COLORS.success,
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
@@ -1114,9 +1274,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   quickAddBtnList: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.accent,
     justifyContent: 'center',
     alignItems: 'center',
@@ -1132,12 +1293,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 20,
+    borderCurve: 'continuous',
     gap: 8,
     elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
+    boxShadow: '0px 3px 4px rgba(0,0,0,0.3)',
     borderWidth: 1,
     borderColor: COLORS.success + '40',
   },
@@ -1163,12 +1322,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: COLORS.darkGray,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: 2,
   },
   viewToggleBtn: {
     paddingHorizontal: SIZES.sm,
     paddingVertical: SIZES.sm,
     borderRadius: SIZES.radius - 2,
+    borderCurve: 'continuous',
   },
   viewToggleBtnActive: {
     backgroundColor: COLORS.accent,
@@ -1184,6 +1345,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingBottom: 4,
     overflow: 'hidden',
   },
@@ -1214,6 +1376,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     marginBottom: SIZES.sm,
     marginHorizontal: SIZES.lg,
     padding: SIZES.sm,
@@ -1222,6 +1385,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 70,
     borderRadius: 4,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.darkGray,
     marginRight: SIZES.md,
   },
@@ -1249,10 +1413,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 100,
+    gap: SIZES.md,
   },
   emptyText: {
     color: COLORS.gray,
     fontSize: FONTS.title,
+  },
+  clearFiltersBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.accent,
+    borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
+    paddingHorizontal: SIZES.lg,
+    paddingVertical: SIZES.md,
+    gap: SIZES.sm,
+    marginTop: SIZES.sm,
+  },
+  clearFiltersBtnText: {
+    color: COLORS.white,
+    fontSize: FONTS.body,
+    fontWeight: '600',
   },
   /* ===== B1 — Error state ===== */
   errorContainer: {
@@ -1267,6 +1448,7 @@ const styles = StyleSheet.create({
   retryBtn: {
     backgroundColor: COLORS.accent,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     paddingHorizontal: SIZES.xl,
     paddingVertical: SIZES.sm,
   },
@@ -1276,5 +1458,4 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
-
 export default CardsScreen;

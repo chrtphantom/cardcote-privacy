@@ -1,4 +1,3 @@
-import React from 'react';
 import { Image } from 'expo-image';
 
 const SvgIcon = ({ uri, width = 18, height = 18 }) => (

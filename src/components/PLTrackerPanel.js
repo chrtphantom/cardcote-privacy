@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
@@ -42,18 +41,25 @@ const PLTrackerPanel = ({
           <MaterialCommunityIcons name="arrow-right" size={16} color={COLORS.gray} />
           <View style={styles.plTeaserStat}>
             <Text style={styles.plTeaserStatLabel}>P&L</Text>
-            <Text style={[styles.plTeaserStatValue, { color: totalPL >= 0 ? COLORS.success : COLORS.danger }]}>
-              {totalPL >= 0 ? '+' : ''}{totalPL.toFixed(2)}
+            <Text
+              style={[
+                styles.plTeaserStatValue,
+                { color: totalPL >= 0 ? COLORS.success : COLORS.danger },
+              ]}
+            >
+              {totalPL >= 0 ? '+' : ''}
+              {totalPL.toFixed(2)}
             </Text>
-            <Text style={[styles.plPLPct, { color: totalPL >= 0 ? COLORS.success : COLORS.danger }]}>
-              {totalPLPct >= 0 ? '+' : ''}{totalPLPct.toFixed(1)}%
+            <Text
+              style={[styles.plPLPct, { color: totalPL >= 0 ? COLORS.success : COLORS.danger }]}
+            >
+              {totalPLPct >= 0 ? '+' : ''}
+              {totalPLPct.toFixed(1)}%
             </Text>
           </View>
         </View>
       ) : (
-        <Text style={styles.plEmpty}>
-          Add purchase prices to track your P&L
-        </Text>
+        <Text style={styles.plEmpty}>Add purchase prices to track your P&L</Text>
       )}
     </TouchableOpacity>
   );
@@ -65,6 +71,7 @@ const styles = StyleSheet.create({
     marginBottom: SIZES.md,
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     borderLeftWidth: 3,
     borderLeftColor: COLORS.accent,
@@ -91,11 +98,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     backgroundColor: COLORS.background,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.sm,
     marginTop: SIZES.sm,
   },
   plPLPct: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     marginTop: 1,
   },
@@ -105,7 +113,7 @@ const styles = StyleSheet.create({
   },
   plTeaserStatLabel: {
     color: COLORS.gray,
-    fontSize: 10,
+    fontSize: 11,
   },
   plTeaserStatValue: {
     color: COLORS.white,

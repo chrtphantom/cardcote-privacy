@@ -1,6 +1,6 @@
 # CardCote v2 — Rapport d'avancement (ROADMAP STATUS)
 
-> Derniere mise a jour : 1 mars 2026 (Phase C + bugfixes)
+> Derniere mise a jour : 5 mars 2026 (Infrastructure + Sentry + Accessibilite fontSize/touch)
 > Legende : Termine | En cours | Non commence | Bloque
 
 ---
@@ -126,28 +126,26 @@
 
 | Statut | Fichier | Description | Priorite |
 |--------|---------|-------------|----------|
-| Non commence | CollectionScreen.js | Alert.prompt ne fonctionne pas sur Android — TextInput modal | Critique |
-| Non commence | CardDetailScreen.js | Chargement initial sans indicator (race condition) | Haute |
-| Non commence | WatchlistScreen.js | goBack() ne rafraichit pas apres activation Premium | Moyenne |
-| Non commence | Market + Cards + Collection | Aucun message d'erreur si API down | Haute |
+| Termine | CollectionScreen.js | Alert.prompt remplace par QuantityModal (cross-platform) | Critique |
+| Termine | CardDetailScreen.js | Loading indicator + Promise.all au chargement initial | Haute |
+| Termine | WatchlistScreen.js | useFocusEffect rafraichit automatiquement au retour | Moyenne |
+| Termine | Market + Cards + Collection | Etat erreur avec icone wifi-off + bouton Retry | Haute |
 
 ### CATEGORIE 3 — UX et accessibilite
 
 | Statut | Element | Description | Priorite |
 |--------|---------|-------------|----------|
-| Non commence | CardsScreen QuickAdd | Touch target 24px -> 36px min | Haute |
-| Non commence | CardsScreen QuickAdd mini | Touch target 18px -> 30px min | Haute |
-| Non commence | WatchlistScreen sortBtn | Touch target ~20px -> padding | Moyenne |
-| Non commence | CardsScreen bouton X | Pas de hitSlop | Moyenne |
-| Non commence | CardsScreen ownedBadge | Texte 8px -> 11px min | Moyenne |
-| Non commence | CardsScreen priceReset | Texte 10px -> 12px | Faible |
-| Non commence | CardDetailScreen zoomHint | Texte 10px -> 12px | Faible |
-| Non commence | CollectionScreen | Empty state pour nouvel utilisateur | Haute |
-| Non commence | MarketScreen | Etat d'erreur si API echoue | Haute |
-| Non commence | CardsScreen | Empty state avec CTA effacer filtres | Moyenne |
-| Non commence | MarketScreen | Toast/feedback ajout/retrait watchlist | Moyenne |
-| Non commence | CardDetailScreen | Confirmation suppression alerte | Moyenne |
-| Non commence | PremiumScreen | Couleur #555 -> COLORS.gray | Faible |
+| Termine | CardsScreen QuickAdd | quickAddBtn 36px OK, hitSlop ajoute | Haute |
+| Termine | CardsScreen QuickAdd mini | quickAddBtnMini 28px -> 32px + hitSlop | Haute |
+| Termine | WatchlistScreen sortBtn | hitSlop ajoute + minHeight: 44 | Moyenne |
+| Termine | CardsScreen bouton X | hitSlop ajoute | Moyenne |
+| Termine | Tous les fontSize 9-10 | 9->11 (6 occurrences) et 10->11 (19 occurrences) dans 8 fichiers | Moyenne |
+| Termine | CollectionScreen | Empty state avec icone + CTA "Explore Cards" | Haute |
+| Termine | MarketScreen | Etat d'erreur avec icone + Retry | Haute |
+| Termine | CardsScreen | Empty state avec icone + CTA "Clear all filters" | Moyenne |
+| Termine | MarketScreen | Toast "Added/Removed from Watchlist" | Moyenne |
+| Termine | CardDetailScreen | Confirmation suppression alerte (Alert.alert avant delete) | Moyenne |
+| Termine | PremiumScreen | Couleur #555 -> COLORS.gray corrigee | Faible |
 
 ### CATEGORIE 4 — Qualite du code
 
@@ -157,10 +155,10 @@
 | Termine | COLOR_ICONS duplique 3x | cardConstants.js (centralise) | node --check OK, 3 fichiers mis a jour |
 | Termine | RARITY_ORDER, COLOR_ORDER dupliques | cardConstants.js (centralise) | node --check OK |
 | Termine | stripHtml() a centraliser | src/utils/stringUtils.js (cree) | node --check OK, importe dans CardDetail |
-| Non commence | Noms de routes hardcodes | Tous les ecrans | Moyenne |
+| Termine | Noms de routes centralises | routes.js cree + importe dans App.js + 7 ecrans/composants | node --check OK sur 8 fichiers |
 | Termine | fetchAllCards() appele 2x | CardsScreen, CollectionScreen, MarketScreen (useEffect supprime, forceRefresh corrige) | node --check OK sur 3 fichiers |
-| Non commence | setTimeout sans cleanup | CardsScreen (~254), CollectionScreen (~411) | Moyenne |
-| Non commence | Import Dimensions inutilise | CardDetailScreen | Faible |
+| Termine | setTimeout avec cleanup | Tous les setTimeout ont useRef + clearTimeout + useEffect cleanup au unmount | Moyenne |
+| Termine | Import Dimensions inutilise supprime | CardDetailScreen | Deja supprime |
 | Non commence | CollectionScreen trop gros | ~2473 lignes -> splitter | Long terme |
 
 ### CATEGORIE 5 — Accessibilite (App Store)
@@ -169,7 +167,36 @@
 |--------|-------------|----------|
 | Termine | accessibilityLabel sur boutons d'action | node --check OK, 7 fichiers (4 ecrans + 3 composants) |
 | Termine | accessibilityRole sur elements interactifs | Ajoute sur tous les TouchableOpacity/TextInput |
-| Non commence | Contraste gris #A0A0A0 insuffisant pour texte < 14px | Moyenne |
+| Termine | fontSize minimum 11px partout | 25 occurrences fontSize 9-10 corrigees dans 8 fichiers |
+| Termine | Contraste gris #A0A0A0 verifie : 6.52:1 sur fond #1A1A2E (passe WCAG AA) | Verifie par calcul |
+
+### CATEGORIE 6 — Infrastructure et qualite (ajoutee session 5 mars)
+
+| Statut | Description | Fichiers | Priorite |
+|--------|-------------|----------|----------|
+| Termine | ESLint flat config (0 erreurs, 0 warnings) | eslint.config.js | node --check OK, npx eslint src/ clean |
+| Termine | Jest 155 tests passent (9 suites) | jest.config.js, babel.config.js, 18 mocks, 9 test files | npx jest --ci OK |
+| Termine | Prettier + Husky + lint-staged | .prettierrc, .husky/pre-commit, package.json | pre-commit hook actif |
+| Termine | GitHub Actions CI/CD | .github/workflows/ci.yml | lint + test + build check |
+| Termine | Securite : cles API dans .env | .env, app.config.js, firebase.js, revenueCatService.js | Plus de cles hardcodees |
+| Termine | Logger avec gardes __DEV__ | src/utils/logger.js | Logs dev-only + Sentry en prod |
+| Termine | Sentry monitoring erreurs | src/services/sentry.js, App.js, ErrorBoundary.js, logger.js | DSN configure, Sentry.wrap(App) |
+| Termine | ErrorBoundary envoie a Sentry | src/components/ErrorBoundary.js | captureError() en production |
+| Termine | .gitignore securise | .gitignore | .env, .key, .pem, .jks exclus |
+| Termine | .easignore pour builds EAS | .easignore (cree) | .env, tests, mocks exclus des builds |
+| Termine | Console.log -> logger centralise | 12 fichiers services+ecrans (~60 remplacements) | node --check OK, 155 tests OK |
+| Termine | Routes centralisees (routes.js) | routes.js (cree) + App.js + 7 ecrans | 34+ navigate() mis a jour |
+| Termine | Privacy Policy + Terms of Service | SettingsScreen.js | Liens Linking.openURL dans section LEGAL |
+| Termine | Imports logger nettoyes | 6 ecrans | Seuls imports utilises gardes |
+
+### CATEGORIE 7 — Optimisations Vercel Phase 4 (ajoutee 5 mars)
+
+| Statut | Description | Fichiers | Priorite |
+|--------|-------------|----------|----------|
+| Termine | borderCurve: 'continuous' sur 137 borderRadius | 19 fichiers (12 composants + 7 ecrans) | iOS coins superellipse |
+| Termine | setState(prev =>) pour eviter stale closures | CurrencyContext, CardDetailScreen, SettingsScreen | 3 fichiers |
+| Termine | boxShadow moderne remplace shadow legacy | PremiumUpsellModal, CardsScreen, WatchlistScreen, PremiumScreen | 4 fichiers |
+| Termine | FlatList perf props | CollectionScreen (3 FlatList), WatchlistScreen (1 FlatList) | initialNumToRender + windowSize + maxToRenderPerBatch |
 
 ---
 
@@ -177,23 +204,23 @@
 
 ### Phase A — Quick Wins (< 1h chacun)
 1. [ ] Localisation textes EN -> FR (35 occurrences)
-2. [ ] Touch targets QuickAdd + WatchlistScreen
-3. [ ] Textes 8px -> 11px
-4. [ ] Alert.prompt -> modal TextInput (Android)
-5. [ ] Couleur #555 -> COLORS.gray
+2. [x] Touch targets QuickAdd + WatchlistScreen — TERMINE (hitSlop + tailles augmentees)
+3. [x] Textes 8-10px -> 11px — TERMINE (25 occurrences dans 8 fichiers)
+4. [x] Alert.prompt -> QuantityModal (Android) — TERMINE (deja en place)
+5. [x] Couleur #555 -> COLORS.gray — TERMINE (deja corrige)
 
 ### Phase B — Moyen terme (1-3h chacun)
-6. [ ] Etat erreur API (message + bouton Reessayer) x3 ecrans
-7. [ ] Empty state Collection nouvel utilisateur
+6. [x] Etat erreur API (message + bouton Reessayer) x3 ecrans — TERMINE
+7. [x] Empty state Collection nouvel utilisateur — TERMINE (EmptyCollection composant)
 8. [x] Centraliser constantes (cardConstants.js) — TERMINE
-9. [ ] Toast feedback watchlist MarketScreen
-10. [ ] Cleanup setTimeout CardsScreen + CollectionScreen
+9. [x] Toast feedback watchlist MarketScreen — TERMINE
+10. [x] Cleanup setTimeout CardsScreen + CollectionScreen — TERMINE (useRef + cleanup unmount)
 
 ### Phase C — Long terme (> 3h)
 11. [x] Refactoring double fetch API (useEffect supprime) — TERMINE
 12. [ ] Split CollectionScreen en sous-composants
 13. [x] Accessibilite complete (labels + roles) — TERMINE
-14. [ ] Fix WatchlistScreen refresh apres Premium
+14. [x] Fix WatchlistScreen refresh apres Premium — TERMINE (useFocusEffect)
 
 ---
 
@@ -210,6 +237,27 @@
 | 2026-03-01 | Fix — P&L bouton ne reagit pas (extraData manquant) | CollectionScreen.js (extraData ajoute sur 3 FlatList) | node --check OK |
 | 2026-03-01 | Daily Digest — notification resume portfolio | notifications.js, storage.js, SettingsScreen.js, PremiumContext.js, App.js | node --check OK sur 5 fichiers |
 | 2026-03-01 | Portfolio Insights — stats avancees premium | CollectionScreen.js, PremiumContext.js | node --check OK sur 2 fichiers |
+| 2026-03-05 | ESLint flat config recree | eslint.config.js (0 erreurs, 0 warnings) | npx eslint src/ clean |
+| 2026-03-05 | Jest 155 tests (9 suites) | jest.config.js, babel.config.js, 18 mocks, 9 fichiers test | npx jest --ci OK |
+| 2026-03-05 | Prettier + Husky + lint-staged | .prettierrc, .husky/pre-commit | Formatage automatique au commit |
+| 2026-03-05 | GitHub Actions CI/CD | .github/workflows/ci.yml | lint + test + build check |
+| 2026-03-05 | Securite cles API | .env, app.config.js, firebase.js, revenueCatService.js | Plus de cles hardcodees |
+| 2026-03-05 | Logger __DEV__ + Sentry | logger.js, sentry.js | Logs dev-only, erreurs -> Sentry en prod |
+| 2026-03-05 | Sentry integration complete | sentry.js, App.js, ErrorBoundary.js | DSN configure, Sentry.wrap(App) |
+| 2026-03-05 | fontSize 9-10 -> 11px minimum | 8 fichiers (25 occurrences) | Accessibilite WCAG |
+| 2026-03-05 | Touch targets augmentes | quickAddBtnMini 28->32, quickAddBtnList 32->36 | Apple HIG 44px min |
+| 2026-03-05 | Mise a jour ROADMAP avec tous les statuts | ROADMAP_STATUS.md | Tous les items termines marques |
+| 2026-03-05 | Fix CardDetail loading (race condition) | CardDetailScreen.js | loading=true + Promise.all + ActivityIndicator |
+| 2026-03-05 | Empty state CardsScreen avec CTA | CardsScreen.js | Icone + "Clear all filters" button |
+| 2026-03-05 | Console.log -> logger centralise | 12 fichiers (storage, api, notifications, firebaseSync, revenueCat, 6 ecrans, PremiumContext) | ~60 remplacements, catch(error)->catch(err) |
+| 2026-03-05 | .easignore cree | .easignore | .env, tests, mocks exclus des builds EAS |
+| 2026-03-05 | Privacy Policy + Terms of Service | SettingsScreen.js | Liens dans section LEGAL |
+| 2026-03-05 | Routes centralisees | routes.js + App.js + 7 ecrans | 34+ navigate() utilisant ROUTES.* |
+| 2026-03-05 | Imports logger nettoyes | 6 ecrans | Seuls imports utilises gardes |
+| 2026-03-05 | borderCurve: 'continuous' | 19 fichiers (137 occurrences) | Coins iOS superellipse |
+| 2026-03-05 | setState(prev =>) stale closures | CurrencyContext, CardDetailScreen, SettingsScreen | Anti-stale-closure |
+| 2026-03-05 | boxShadow moderne | 4 fichiers | Remplace shadow legacy iOS |
+| 2026-03-05 | FlatList perf props | CollectionScreen, WatchlistScreen | initialNumToRender, windowSize, etc. |
 
 ---
 

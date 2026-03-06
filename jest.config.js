@@ -1,0 +1,30 @@
+module.exports = {
+  testEnvironment: 'node',
+  transform: {
+    '^.+\\.jsx?$': 'babel-jest',
+  },
+  transformIgnorePatterns: [
+    'node_modules/',
+  ],
+  moduleNameMapper: {
+    '\\.(png|jpg|jpeg|gif|svg|webp)$': '<rootDir>/__mocks__/fileMock.js',
+    '^react-native$': '<rootDir>/__mocks__/react-native.js',
+    '^@react-native-async-storage/async-storage$': '<rootDir>/__mocks__/async-storage.js',
+    '^expo-clipboard$': '<rootDir>/__mocks__/expo-clipboard.js',
+    '^expo-image$': '<rootDir>/__mocks__/expo-image.js',
+    '^expo-linear-gradient$': '<rootDir>/__mocks__/expo-linear-gradient.js',
+    '^react-native-svg$': '<rootDir>/__mocks__/react-native-svg.js',
+    '^@expo/vector-icons$': '<rootDir>/__mocks__/expo-vector-icons.js',
+    '^@react-navigation/native$': '<rootDir>/__mocks__/react-navigation.js',
+    '^expo-constants$': '<rootDir>/__mocks__/expo-constants.js',
+    '^expo-device$': '<rootDir>/__mocks__/expo-device.js',
+    '^expo-notifications$': '<rootDir>/__mocks__/expo-notifications.js',
+    '^expo-status-bar$': '<rootDir>/__mocks__/expo-status-bar.js',
+    '^react-native-purchases$': '<rootDir>/__mocks__/react-native-purchases.js',
+    '^firebase/app$': '<rootDir>/__mocks__/firebase.js',
+    '^firebase/firestore$': '<rootDir>/__mocks__/firebase-firestore.js',
+    '^firebase/auth$': '<rootDir>/__mocks__/firebase-auth.js',
+    '^@sentry/react-native$': '<rootDir>/__mocks__/sentry.js',
+  },
+  testPathIgnorePatterns: ['/node_modules/', '/android/', '/ios/'],
+};

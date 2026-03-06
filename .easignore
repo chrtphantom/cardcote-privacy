@@ -1,0 +1,27 @@
+# EAS Build — fichiers a ne PAS uploader vers le serveur de build
+# Les secrets sont injectes via `eas secret:create` (pas via .env)
+
+# Variables d'environnement locales
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Git
+.git
+
+# Tests et outils dev (pas necessaires pour le build)
+__tests__/
+__mocks__/
+jest.config.js
+eslint.config.js
+.prettierrc
+.husky/
+
+# Documentation
+*.md
+!README.md
+
+# IDE
+.vscode/
+.idea/

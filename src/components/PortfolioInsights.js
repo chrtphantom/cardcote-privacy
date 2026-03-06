@@ -1,21 +1,18 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
 import { RARITY_COLORS } from '../constants/cardConstants';
 
-const PortfolioInsights = ({
-  insightsData,
-  showInsights,
-  setShowInsights,
-}) => {
+const PortfolioInsights = ({ insightsData, showInsights, setShowInsights }) => {
   return (
     <View style={styles.insightsCard}>
       <TouchableOpacity
         style={styles.insightsHeader}
         onPress={() => setShowInsights(!showInsights)}
         activeOpacity={0.8}
-        accessibilityLabel={showInsights ? 'Collapse Portfolio Insights' : 'Expand Portfolio Insights'}
+        accessibilityLabel={
+          showInsights ? 'Collapse Portfolio Insights' : 'Expand Portfolio Insights'
+        }
         accessibilityRole="button"
       >
         <MaterialCommunityIcons name="chart-box-outline" size={18} color={COLORS.accent} />
@@ -44,14 +41,15 @@ const PortfolioInsights = ({
               </View>
               {insightsData.mostValuable.qty > 1 && (
                 <Text style={styles.insightSubtext}>
-                  {insightsData.mostValuable.qty} copies x ${insightsData.mostValuable.unitPrice.toFixed(2)}
+                  {insightsData.mostValuable.qty} copies x $
+                  {insightsData.mostValuable.unitPrice.toFixed(2)}
                 </Text>
               )}
             </View>
           )}
 
           {/* Top Gainers / Top Losers */}
-          {(insightsData.gainers.length > 0 || insightsData.losers.length > 0) ? (
+          {insightsData.gainers.length > 0 || insightsData.losers.length > 0 ? (
             <View style={styles.insightBlock}>
               <View style={styles.insightColumns}>
                 <View style={styles.insightCol}>
@@ -59,7 +57,9 @@ const PortfolioInsights = ({
                   {insightsData.gainers.map((g, i) => (
                     <View key={g.id} style={styles.insightRow}>
                       <Text style={styles.insightRank}>{i + 1}.</Text>
-                      <Text style={styles.insightCardName} numberOfLines={1}>{g.name}</Text>
+                      <Text style={styles.insightCardName} numberOfLines={1}>
+                        {g.name}
+                      </Text>
                       <Text style={[styles.insightProfit, { color: COLORS.success }]}>
                         +${g.profit.toFixed(0)}
                       </Text>
@@ -75,7 +75,9 @@ const PortfolioInsights = ({
                   {insightsData.losers.map((l, i) => (
                     <View key={l.id} style={styles.insightRow}>
                       <Text style={styles.insightRank}>{i + 1}.</Text>
-                      <Text style={styles.insightCardName} numberOfLines={1}>{l.name}</Text>
+                      <Text style={styles.insightCardName} numberOfLines={1}>
+                        {l.name}
+                      </Text>
                       <Text style={[styles.insightProfit, { color: COLORS.danger }]}>
                         -${Math.abs(l.profit).toFixed(0)}
                       </Text>
@@ -101,9 +103,16 @@ const PortfolioInsights = ({
               <Text style={styles.insightLabel}>VALUE BY SET</Text>
               {insightsData.valueBySet.map((s) => (
                 <View key={s.name} style={styles.insightBarRow}>
-                  <Text style={styles.insightBarLabel} numberOfLines={1}>{s.name}</Text>
+                  <Text style={styles.insightBarLabel} numberOfLines={1}>
+                    {s.name}
+                  </Text>
                   <View style={styles.insightBarTrack}>
-                    <View style={[styles.insightBarFill, { width: `${Math.max(2, s.pct)}%`, backgroundColor: COLORS.accent }]} />
+                    <View
+                      style={[
+                        styles.insightBarFill,
+                        { width: `${Math.max(2, s.pct)}%`, backgroundColor: COLORS.accent },
+                      ]}
+                    />
                   </View>
                   <Text style={styles.insightBarValue}>${s.value.toFixed(0)}</Text>
                   <Text style={styles.insightBarPct}>{s.pct.toFixed(0)}%</Text>
@@ -118,9 +127,19 @@ const PortfolioInsights = ({
               <Text style={styles.insightLabel}>VALUE BY RARITY</Text>
               {insightsData.valueByRarity.map((r) => (
                 <View key={r.name} style={styles.insightBarRow}>
-                  <Text style={styles.insightBarLabel} numberOfLines={1}>{r.name}</Text>
+                  <Text style={styles.insightBarLabel} numberOfLines={1}>
+                    {r.name}
+                  </Text>
                   <View style={styles.insightBarTrack}>
-                    <View style={[styles.insightBarFill, { width: `${Math.max(2, r.pct)}%`, backgroundColor: RARITY_COLORS[r.name] || COLORS.gray }]} />
+                    <View
+                      style={[
+                        styles.insightBarFill,
+                        {
+                          width: `${Math.max(2, r.pct)}%`,
+                          backgroundColor: RARITY_COLORS[r.name] || COLORS.gray,
+                        },
+                      ]}
+                    />
                   </View>
                   <Text style={styles.insightBarValue}>${r.value.toFixed(0)}</Text>
                   <Text style={styles.insightBarPct}>{r.pct.toFixed(0)}%</Text>
@@ -140,6 +159,7 @@ const styles = StyleSheet.create({
     marginTop: SIZES.md,
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   insightsHeader: {
@@ -163,7 +183,7 @@ const styles = StyleSheet.create({
   },
   insightLabel: {
     color: COLORS.gray,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     letterSpacing: 1,
     marginBottom: SIZES.xs,
@@ -174,6 +194,7 @@ const styles = StyleSheet.create({
     gap: SIZES.sm,
     backgroundColor: 'rgba(255,215,0,0.08)',
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.sm,
     borderWidth: 1,
     borderColor: 'rgba(255,215,0,0.20)',
@@ -248,11 +269,13 @@ const styles = StyleSheet.create({
     height: 8,
     backgroundColor: COLORS.background,
     borderRadius: 4,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   insightBarFill: {
     height: '100%',
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   insightBarValue: {
     color: COLORS.white,
@@ -263,7 +286,7 @@ const styles = StyleSheet.create({
   },
   insightBarPct: {
     color: COLORS.gray,
-    fontSize: 10,
+    fontSize: 11,
     width: 30,
     textAlign: 'right',
   },

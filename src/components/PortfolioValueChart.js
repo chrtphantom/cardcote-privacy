@@ -10,7 +10,7 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
   }
 
   // Define period mappings
-  const PERIODS = { '7d': 7, '30d': 30, '90d': 90, 'All': 9999 };
+  const PERIODS = { '7d': 7, '30d': 30, '90d': 90, All: 9999 };
   const days = PERIODS[historyPeriod] || 30;
   const filtered = portfolioHistory.slice(-days);
 
@@ -20,7 +20,7 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
   }
 
   // Extract prices and calculate min/max with 2% padding
-  const prices = filtered.map(h => h.value);
+  const prices = filtered.map((h) => h.value);
   const minP = Math.min(...prices) * 0.98;
   const maxP = Math.max(...prices) * 1.02;
   const range = maxP - minP || 1;
@@ -37,10 +37,8 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
     x: PAD.l + (i / (filtered.length - 1)) * cW,
     y: PAD.t + (1 - (h.value - minP) / range) * cH,
   }));
-  const points = ptCoords.map(p => `${p.x},${p.y}`).join(' ');
-  const areaPoints =
-    points +
-    ` ${PAD.l + cW},${PAD.t + cH} ${PAD.l},${PAD.t + cH}`;
+  const points = ptCoords.map((p) => `${p.x},${p.y}`).join(' ');
+  const areaPoints = points + ` ${PAD.l + cW},${PAD.t + cH} ${PAD.l},${PAD.t + cH}`;
 
   // Calculate change and trend color
   const change = filtered[filtered.length - 1].value - filtered[0].value;
@@ -57,10 +55,7 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
     const frac = i / (GRID_COUNT - 1); /* 0, 0.33, 0.67, 1 */
     const value = minP + frac * range;
     const y = PAD.t + (1 - frac) * cH;
-    const label =
-      value >= 1000
-        ? '$' + (value / 1000).toFixed(1) + 'k'
-        : '$' + value.toFixed(0);
+    const label = value >= 1000 ? '$' + (value / 1000).toFixed(1) + 'k' : '$' + value.toFixed(0);
     return { y, label };
   });
 
@@ -93,14 +88,15 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
           <Text style={styles.portfolioChartLabel}>Portfolio History</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
             <Text style={[styles.portfolioChartDelta, { color: trendColor }]}>
-              {change >= 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(2)} ({change >= 0 ? '+' : ''}{changePct}%)
+              {change >= 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(2)} ({change >= 0 ? '+' : ''}
+              {changePct}%)
             </Text>
           </View>
         </View>
 
         {/* Period selector buttons */}
         <View style={styles.periodSelector}>
-          {Object.keys(PERIODS).map(p => (
+          {Object.keys(PERIODS).map((p) => (
             <TouchableOpacity
               key={p}
               style={[styles.periodBtn, historyPeriod === p && styles.periodBtnActive]}
@@ -108,7 +104,9 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
               accessibilityLabel={`View ${p} history`}
               accessibilityRole="button"
             >
-              <Text style={[styles.periodBtnText, historyPeriod === p && styles.periodBtnTextActive]}>
+              <Text
+                style={[styles.periodBtnText, historyPeriod === p && styles.periodBtnTextActive]}
+              >
                 {p}
               </Text>
             </TouchableOpacity>
@@ -130,13 +128,7 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
               strokeWidth="1"
               strokeDasharray="4,4"
             />
-            <SvgText
-              x={PAD.l - 4}
-              y={gl.y + 4}
-              textAnchor="end"
-              fontSize="8"
-              fill="#606080"
-            >
+            <SvgText x={PAD.l - 4} y={gl.y + 4} textAnchor="end" fontSize="8" fill="#606080">
               {gl.label}
             </SvgText>
           </React.Fragment>
@@ -156,14 +148,7 @@ const PortfolioValueChart = ({ portfolioHistory, historyPeriod, setHistoryPeriod
         />
 
         {/* End-point dot */}
-        <Circle
-          cx={lx}
-          cy={ly}
-          r="4"
-          fill={trendColor}
-          stroke={COLORS.white}
-          strokeWidth="1.5"
-        />
+        <Circle cx={lx} cy={ly} r="4" fill={trendColor} stroke={COLORS.white} strokeWidth="1.5" />
 
         {/* X-axis date labels */}
         {xLabels.map((xl, i) => {
@@ -211,6 +196,7 @@ const styles = StyleSheet.create({
     marginBottom: SIZES.md,
     backgroundColor: COLORS.card,
     borderRadius: SIZES.lg,
+    borderCurve: 'continuous',
     padding: SIZES.lg,
   },
   portfolioChartHeader: {
@@ -236,6 +222,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.darkGray,
   },
   periodBtnActive: {
@@ -267,7 +254,7 @@ const styles = StyleSheet.create({
   },
   portfolioStatLabel: {
     color: COLORS.gray,
-    fontSize: 9,
+    fontSize: 11,
     marginTop: 2,
   },
   portfolioStatDivider: {

@@ -53,10 +53,10 @@ export const CATEGORY_ICONS = {
 
 // Supertype to icon name mapping for CardsScreen
 export const SUPERTYPE_ICON_MAP = {
-  'Champion': 'champion',
-  'Signature': 'spell',
-  'Basic': 'rune',
-  'Token': 'token',
+  Champion: 'champion',
+  Signature: 'spell',
+  Basic: 'rune',
+  Token: 'token',
 };
 
 // Display orders
@@ -64,10 +64,23 @@ export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', '
 export const RARITY_ORDER_NO_PROMO = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase'];
 export const COLOR_ORDER = ['Fury', 'Body', 'Mind', 'Calm', 'Chaos', 'Order', 'Colorless'];
 export const CATEGORY_ORDER = ['Regular', 'Promo', 'Rune'];
-export const SET_ORDER = { 'Spiritforged': 0, 'Origins': 1, 'Origins Proving Grounds': 1, 'Proving Grounds': 2, 'Arcane Box Set': 3 };
+export const SET_ORDER = {
+  Spiritforged: 0,
+  Origins: 1,
+  'Origins Proving Grounds': 1,
+  'Proving Grounds': 2,
+  'Arcane Box Set': 3,
+};
 
 // Sort order for rarity (numeric, for sorting)
-export const RARITY_SORT_ORDER = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Showcase: 4, Promo: 5 };
+export const RARITY_SORT_ORDER = {
+  Common: 0,
+  Uncommon: 1,
+  Rare: 2,
+  Epic: 3,
+  Showcase: 4,
+  Promo: 5,
+};
 
 // Riftbound special codes found in card text
 export const RIFTBOUND_CODES = {

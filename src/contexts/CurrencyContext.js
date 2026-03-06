@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const CURRENCY_KEY = 'cardcote_currency';
@@ -17,7 +17,7 @@ export const CurrencyProvider = ({ children }) => {
   const toggleCurrency = async () => {
     const next = currency === 'USD' ? 'EUR' : 'USD';
     await AsyncStorage.setItem(CURRENCY_KEY, next);
-    setCurrency(next);
+    setCurrency((prev) => (prev === 'USD' ? 'EUR' : 'USD'));
   };
 
   return (

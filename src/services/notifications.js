@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { getPriceAlerts, getDigestSettings } from './storage';
 import { fetchAllCards } from './api';
 import { syncPushToken } from './firebaseSync';
+import { log, error } from '../utils/logger';
 
 // Show notifications even when the app is open
 Notifications.setNotificationHandler({
@@ -18,7 +19,7 @@ Notifications.setNotificationHandler({
 // Request permission + verify it's a real device
 export const registerForPushNotifications = async () => {
   if (!Device.isDevice) {
-    console.log('Notifications: simulator detected, skipping');
+    log('Notifications', 'Simulator detected, skipping');
     return false;
   }
 
@@ -31,7 +32,7 @@ export const registerForPushNotifications = async () => {
   }
 
   if (finalStatus !== 'granted') {
-    console.log('Notifications: permission denied');
+    log('Notifications', 'Permission denied');
     return false;
   }
 
@@ -49,18 +50,17 @@ export const registerForPushNotifications = async () => {
   // Le projectId doit être l'EAS Project ID (pas le Firebase project ID)
   try {
     const projectId =
-      Constants?.expoConfig?.extra?.eas?.projectId ??
-      Constants?.easConfig?.projectId;
+      Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
     if (projectId) {
       const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
       if (tokenData?.data) {
         await syncPushToken(tokenData.data);
       }
     } else {
-      console.log('No EAS projectId found — push token not registered (set up EAS first)');
+      log('Notifications', 'No EAS projectId found — push token not registered (set up EAS first)');
     }
   } catch (err) {
-    console.log('Could not get push token:', err);
+    log('Notifications', 'Could not get push token', err);
   }
 
   return true;
@@ -69,21 +69,17 @@ export const registerForPushNotifications = async () => {
 // Check all price alerts and send triggered notifications
 export const checkPriceAlerts = async () => {
   try {
-    const [alerts, allCards] = await Promise.all([
-      getPriceAlerts(),
-      fetchAllCards(),
-    ]);
+    const [alerts, allCards] = await Promise.all([getPriceAlerts(), fetchAllCards()]);
 
     const alertEntries = Object.entries(alerts);
     if (alertEntries.length === 0) return;
 
     for (const [cardId, alert] of alertEntries) {
-      const card = allCards.find(c => c.id === cardId);
+      const card = allCards.find((c) => c.id === cardId);
       if (!card) continue;
 
-      const price = alert.currency === 'EUR'
-        ? parseFloat(card.cmPrice || 0)
-        : parseFloat(card.price || 0);
+      const price =
+        alert.currency === 'EUR' ? parseFloat(card.cmPrice || 0) : parseFloat(card.price || 0);
 
       if (price <= 0) continue;
 
@@ -112,7 +108,7 @@ export const checkPriceAlerts = async () => {
       }
     }
   } catch (err) {
-    console.error('Error checking price alerts:', err);
+    error('Notifications', 'Error checking price alerts', err);
   }
 };
 
@@ -139,7 +135,13 @@ const getNextDigestTrigger = (hour, minute, mode) => {
 };
 
 // Schedule daily digest (morning summary)
-export const scheduleDailyDigest = async (portfolioValue, previousValue, topGainerName, topGainerPct, mode) => {
+export const scheduleDailyDigest = async (
+  portfolioValue,
+  previousValue,
+  topGainerName,
+  topGainerPct,
+  mode
+) => {
   try {
     const settings = await getDigestSettings();
     if (!settings.enabled) return;
@@ -176,7 +178,7 @@ export const scheduleDailyDigest = async (portfolioValue, previousValue, topGain
       trigger: { type: 'timeInterval', seconds, repeats: false },
     });
   } catch (err) {
-    console.error('Error scheduling digest:', err);
+    error('Notifications', 'Error scheduling digest', err);
   }
 };
 
@@ -190,6 +192,6 @@ export const cancelDailyDigest = async () => {
       }
     }
   } catch (err) {
-    console.error('Error canceling digest:', err);
+    error('Notifications', 'Error canceling digest', err);
   }
 };

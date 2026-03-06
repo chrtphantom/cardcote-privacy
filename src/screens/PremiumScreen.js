@@ -10,8 +10,8 @@
  * MODE SIMULATION (Expo Go) :
  * - Bouton toggle pour activer/desactiver le premium (pour tester)
  */
-
-import React, { useState, useEffect, useCallback } from 'react';
+import { log, error } from '../utils/logger';
+import { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -28,20 +28,29 @@ import {
   presentPaywall,
   presentCustomerCenter,
   restorePurchases,
-  isAvailable as isRCAvailable,
 } from '../services/revenueCatService';
-
 const FEATURES = [
-  { icon: 'bell-ring', label: 'Price Alerts', desc: 'Get notified when a card drops below your threshold' },
+  {
+    icon: 'bell-ring',
+    label: 'Price Alerts',
+    desc: 'Get notified when a card drops below your threshold',
+  },
   { icon: 'star-outline', label: 'Unlimited Watchlist', desc: '5 cards max free \u2192 unlimited' },
   { icon: 'wallet', label: 'Unlimited Collection', desc: '20 cards max free \u2192 unlimited' },
-  { icon: 'trending-up', label: '30d / All Chart', desc: 'Full history access + interactive crosshair' },
+  {
+    icon: 'trending-up',
+    label: '30d / All Chart',
+    desc: 'Full history access + interactive crosshair',
+  },
   { icon: 'cash-multiple', label: 'P&L Tracker', desc: 'Purchase price + real profit per card' },
   { icon: 'chart-line', label: 'Collection History', desc: 'Portfolio value graph over time' },
-  { icon: 'currency-usd', label: 'Toggle USD / EUR', desc: 'Switch between Cardmarket and TCGPlayer' },
+  {
+    icon: 'currency-usd',
+    label: 'Toggle USD / EUR',
+    desc: 'Switch between Cardmarket and TCGPlayer',
+  },
   { icon: 'cards', label: 'Similar Cards', desc: 'Discovery based on set and value' },
 ];
-
 const PremiumScreen = ({ navigation }) => {
   const {
     isPremium,
@@ -52,90 +61,70 @@ const PremiumScreen = ({ navigation }) => {
     refreshPremiumStatus,
     mode,
   } = usePremium();
-
   const [restoring, setRestoring] = useState(false);
   const [showingPaywall, setShowingPaywall] = useState(false);
-
   // Le paywall RevenueCat ne marche pas dans Expo Go (Preview Mode).
   // Si ca echoue, on bascule automatiquement en mode simulation.
   const [paywallFailed, setPaywallFailed] = useState(false);
-
   // === Ouvre le Paywall RevenueCat (ecran d'achat) ===
   const handleShowPaywall = useCallback(async () => {
     setShowingPaywall(true);
     try {
       const result = await presentPaywall();
-
       if (result.purchased) {
         await onPurchaseSuccess();
-        Alert.alert(
-          'Welcome to Premium!',
-          'Thank you! All features are now unlocked.',
-          [{ text: 'OK', onPress: () => navigation.goBack() }]
-        );
+        Alert.alert('Welcome to Premium!', 'Thank you! All features are now unlocked.', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
       } else if (result.restored) {
         await onRestoreSuccess();
-        Alert.alert(
-          'Restored!',
-          'Your Premium subscription has been restored.',
-          [{ text: 'OK', onPress: () => navigation.goBack() }]
-        );
+        Alert.alert('Restored!', 'Your Premium subscription has been restored.', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
       } else if (result.error) {
         // Le paywall ne peut pas s'afficher (Expo Go / Preview Mode)
         // On bascule en mode simulation
-        console.log('[PremiumScreen] Paywall indisponible, basculement en simulation');
+        log('Premium', 'Paywall indisponible, basculement en simulation');
         setPaywallFailed(true);
       }
-    } catch (error) {
-      console.error('Erreur paywall:', error);
+    } catch (err) {
+      error('Premium', 'Erreur paywall', err);
       setPaywallFailed(true);
     } finally {
       setShowingPaywall(false);
       refreshPremiumStatus();
     }
-  }, [onPurchaseSuccess, onRestoreSuccess, refreshPremiumStatus, navigation]);
-
+  }, [navigation, onPurchaseSuccess, onRestoreSuccess, refreshPremiumStatus]);
   // === Ouvre le Customer Center (gestion abonnement) ===
   const handleCustomerCenter = useCallback(async () => {
     const success = await presentCustomerCenter();
     if (!success) {
-      Alert.alert(
-        'Not Available',
-        'Subscription management is not available in simulation mode.'
-      );
+      Alert.alert('Not Available', 'Subscription management is not available in simulation mode.');
     }
     // Rafraichit apres fermeture (au cas ou l'utilisateur a annule)
     refreshPremiumStatus();
   }, [refreshPremiumStatus]);
-
   // === Restauration manuelle des achats ===
   const handleRestore = useCallback(async () => {
     setRestoring(true);
     try {
       const result = await restorePurchases();
-
       if (result.success) {
         await onRestoreSuccess();
-        Alert.alert(
-          'Restored!',
-          'Your Premium subscription has been restored.',
-          [{ text: 'OK', onPress: () => navigation.goBack() }]
-        );
+        Alert.alert('Restored!', 'Your Premium subscription has been restored.', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
       } else if (result.error) {
         Alert.alert('Error', result.error);
       } else {
-        Alert.alert(
-          'No Subscription Found',
-          'No active subscription was found for this account.'
-        );
+        Alert.alert('No Subscription Found', 'No active subscription was found for this account.');
       }
-    } catch (error) {
+    } catch (_err) {
       Alert.alert('Error', 'An unexpected error occurred.');
     } finally {
       setRestoring(false);
     }
   }, [onRestoreSuccess, navigation]);
-
   // === Toggle simulation (Expo Go) ===
   const handleSimulationToggle = useCallback(async () => {
     if (isPremium) {
@@ -145,7 +134,6 @@ const PremiumScreen = ({ navigation }) => {
     }
     navigation.goBack();
   }, [isPremium, activatePremium, deactivatePremium, navigation]);
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* En-tete */}
@@ -161,7 +149,6 @@ const PremiumScreen = ({ navigation }) => {
           </View>
         )}
       </View>
-
       {/* Liste des fonctionnalites */}
       <View style={styles.featuresList}>
         {FEATURES.map((f) => (
@@ -181,9 +168,7 @@ const PremiumScreen = ({ navigation }) => {
           </View>
         ))}
       </View>
-
       {/* === Boutons d'action === */}
-
       {isPremium ? (
         // --- DEJA PREMIUM ---
         <View>
@@ -192,7 +177,6 @@ const PremiumScreen = ({ navigation }) => {
             <MaterialCommunityIcons name="check-decagram" size={24} color={COLORS.success} />
             <Text style={styles.premiumActiveText}>Pro Active</Text>
           </View>
-
           {/* Customer Center — gerer son abonnement */}
           {mode === 'revenuecat' && (
             <TouchableOpacity
@@ -204,7 +188,6 @@ const PremiumScreen = ({ navigation }) => {
               <Text style={styles.manageText}>Manage Subscription</Text>
             </TouchableOpacity>
           )}
-
           {/* Desactiver en mode simulation */}
           {(mode === 'simulation' || paywallFailed) && (
             <TouchableOpacity
@@ -245,7 +228,6 @@ const PremiumScreen = ({ navigation }) => {
           <Text style={styles.ctaText}>Activate Pro (simulation)</Text>
         </TouchableOpacity>
       )}
-
       {/* Bouton "Restore Purchases" — obligatoire pour Apple */}
       {!isPremium && (
         <TouchableOpacity
@@ -257,16 +239,17 @@ const PremiumScreen = ({ navigation }) => {
           {restoring ? (
             <ActivityIndicator size="small" color={COLORS.gray} />
           ) : (
-            <Text style={[
-              styles.restoreText,
-              (mode === 'simulation' || paywallFailed) && styles.restoreTextDisabled,
-            ]}>
+            <Text
+              style={[
+                styles.restoreText,
+                (mode === 'simulation' || paywallFailed) && styles.restoreTextDisabled,
+              ]}
+            >
               Restore Purchases
             </Text>
           )}
         </TouchableOpacity>
       )}
-
       {/* Mentions legales */}
       <Text style={styles.disclaimer}>
         {mode === 'simulation' || paywallFailed
@@ -276,7 +259,6 @@ const PremiumScreen = ({ navigation }) => {
     </ScrollView>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -309,6 +291,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIZES.md,
     paddingVertical: SIZES.xs,
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   simBadgeText: {
     color: COLORS.lightGray,
@@ -322,6 +305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     marginBottom: SIZES.sm,
     gap: SIZES.md,
@@ -330,6 +314,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
@@ -355,6 +340,7 @@ const styles = StyleSheet.create({
     gap: SIZES.sm,
     backgroundColor: COLORS.success + '22',
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.lg,
     marginBottom: SIZES.md,
   },
@@ -371,6 +357,7 @@ const styles = StyleSheet.create({
     gap: SIZES.sm,
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: COLORS.lightGray,
     padding: SIZES.lg,
@@ -384,21 +371,18 @@ const styles = StyleSheet.create({
   ctaButton: {
     backgroundColor: COLORS.accent,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SIZES.sm,
     marginBottom: SIZES.md,
-    shadowColor: COLORS.accent,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+    boxShadow: '0px 4px 8px rgba(233, 69, 96, 0.4)',
     elevation: 8,
   },
   ctaButtonDeactivate: {
     backgroundColor: COLORS.gray,
-    shadowOpacity: 0,
     elevation: 0,
   },
   ctaText: {
@@ -427,5 +411,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 });
-
 export default PremiumScreen;

@@ -30,8 +30,19 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# Environment variables
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Secrets
+*.key
+*.pem
+*.p12
+*.jks
+google-services.json
+GoogleService-Info.plist
 
 # typescript
 *.tsbuildinfo

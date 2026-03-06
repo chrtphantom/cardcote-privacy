@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { error } from '../utils/logger';
 
 const BASE_URL = 'https://api.dotgg.gg';
 const CACHE_KEY_CARDS = 'cached_cards';
@@ -13,9 +14,7 @@ const throttledFetch = async (url) => {
   const timeSinceLastRequest = now - lastRequestTime;
 
   if (timeSinceLastRequest < REQUEST_DELAY) {
-    await new Promise(resolve =>
-      setTimeout(resolve, REQUEST_DELAY - timeSinceLastRequest)
-    );
+    await new Promise((resolve) => setTimeout(resolve, REQUEST_DELAY - timeSinceLastRequest));
   }
 
   lastRequestTime = Date.now();
@@ -44,20 +43,17 @@ export const fetchAllCards = async (forceRefresh = false) => {
     const data = await throttledFetch(url);
 
     // Cache the result
-    await AsyncStorage.setItem(
-      CACHE_KEY_CARDS,
-      JSON.stringify({ data, timestamp: Date.now() })
-    );
+    await AsyncStorage.setItem(CACHE_KEY_CARDS, JSON.stringify({ data, timestamp: Date.now() }));
 
     return data;
-  } catch (error) {
-    console.error('Error fetching cards:', error);
+  } catch (err) {
+    error('API', 'Error fetching cards', err);
     // Try to return cached data even if expired
     const cached = await AsyncStorage.getItem(CACHE_KEY_CARDS);
     if (cached) {
       return JSON.parse(cached).data;
     }
-    throw error;
+    throw err;
   }
 };
 
@@ -77,34 +73,31 @@ export const fetchCardPriceHistory = async (cardId) => {
     const data = await throttledFetch(url);
 
     // Cache the result
-    await AsyncStorage.setItem(
-      cacheKey,
-      JSON.stringify({ data, timestamp: Date.now() })
-    );
+    await AsyncStorage.setItem(cacheKey, JSON.stringify({ data, timestamp: Date.now() }));
 
     return data;
-  } catch (error) {
-    console.error(`Error fetching price history for ${cardId}:`, error);
+  } catch (err) {
+    error('API', `Error fetching price history for ${cardId}`, err);
     // Try to return cached data even if expired
     const cacheKey = `${CACHE_KEY_PRICES}${cardId}`;
     const cached = await AsyncStorage.getItem(cacheKey);
     if (cached) {
       return JSON.parse(cached).data;
     }
-    throw error;
+    throw err;
   }
 };
 
 export const clearCache = async () => {
   try {
     const keys = await AsyncStorage.getAllKeys();
-    const cacheKeys = keys.filter(key =>
-      key === CACHE_KEY_CARDS || key.startsWith(CACHE_KEY_PRICES)
+    const cacheKeys = keys.filter(
+      (key) => key === CACHE_KEY_CARDS || key.startsWith(CACHE_KEY_PRICES)
     );
     if (cacheKeys.length > 0) {
       await AsyncStorage.multiRemove(cacheKeys);
     }
-  } catch (error) {
-    console.error('Error clearing cache:', error);
+  } catch (err) {
+    error('API', 'Error clearing cache', err);
   }
 };

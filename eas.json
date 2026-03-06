@@ -1,0 +1,55 @@
+{
+  "cli": {
+    "version": ">= 15.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "APP_ENV": "development"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "ios": {
+        "buildConfiguration": "Release"
+      },
+      "env": {
+        "APP_ENV": "preview"
+      }
+    },
+    "production": {
+      "env": {
+        "APP_ENV": "production",
+        "REVENUECAT_API_KEY": "goog_SOpNYREwGjNloWvmdbuWmIthHTH",
+        "FIREBASE_API_KEY": "AIzaSyDydeA5fPX0Ki4nnt6Vv51raVlIM0ef7hE",
+        "FIREBASE_AUTH_DOMAIN": "tcgtrading-28242.firebaseapp.com",
+        "FIREBASE_PROJECT_ID": "tcgtrading-28242",
+        "FIREBASE_STORAGE_BUCKET": "tcgtrading-28242.firebasestorage.app",
+        "FIREBASE_MESSAGING_SENDER_ID": "303778055387",
+        "FIREBASE_APP_ID": "1:303778055387:web:2f7d16f9e86ef73b8078fe",
+        "SENTRY_DSN": "https://f1cc1d639498b2100eea443b3b1c5f1b@o4510990970847232.ingest.de.sentry.io/4510990976680016"
+      },
+      "autoIncrement": true,
+      "ios": {
+        "buildConfiguration": "Release"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
+  }
+}

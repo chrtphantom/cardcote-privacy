@@ -1,17 +1,7 @@
-import React from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-} from 'react-native';
+import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
-
-const { width } = Dimensions.get('window');
 
 const UPSELL_PERKS = [
   { icon: 'infinity', label: 'Unlimited Collection', color: '#00D084' },
@@ -35,12 +25,7 @@ const PremiumUpsellModal = ({ visible, onClose, onUpgrade, trigger = 'collection
   const msg = triggerMessages[trigger] || triggerMessages.collection;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
         <TouchableOpacity style={styles.sheet} activeOpacity={1}>
           {/* Header gradient */}
@@ -134,12 +119,14 @@ const styles = StyleSheet.create({
     gap: SIZES.md,
     backgroundColor: COLORS.background,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.sm,
   },
   perkIcon: {
     width: 34,
     height: 34,
     borderRadius: 17,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -151,16 +138,14 @@ const styles = StyleSheet.create({
   ctaButton: {
     backgroundColor: COLORS.accent,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SIZES.sm,
     marginBottom: SIZES.sm,
-    shadowColor: COLORS.accent,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+    boxShadow: '0px 4px 8px rgba(233, 69, 96, 0.4)',
     elevation: 8,
   },
   ctaText: {

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { error } from '../utils/logger';
 
 const COLLECTION_KEY = 'cardcote_collection';
 const WATCHLIST_KEY = 'cardcote_watchlist';
@@ -8,8 +9,8 @@ export const getCollection = async () => {
   try {
     const data = await AsyncStorage.getItem(COLLECTION_KEY);
     return data ? JSON.parse(data) : {};
-  } catch (error) {
-    console.error('Error getting collection:', error);
+  } catch (err) {
+    error('Storage', 'Error getting collection', err);
     return {};
   }
 };
@@ -18,8 +19,8 @@ export const saveCollection = async (collection) => {
   try {
     await AsyncStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
     return true;
-  } catch (error) {
-    console.error('Error saving collection:', error);
+  } catch (err) {
+    error('Storage', 'Error saving collection', err);
     return false;
   }
 };
@@ -36,9 +37,9 @@ export const addCardToCollection = async (cardId, quantity = 1) => {
 
     await saveCollection(collection);
     return collection[cardId] || 0;
-  } catch (error) {
-    console.error('Error adding card to collection:', error);
-    throw error;
+  } catch (err) {
+    error('Storage', 'Error adding card to collection', err);
+    throw err;
   }
 };
 
@@ -48,9 +49,9 @@ export const removeCardFromCollection = async (cardId) => {
     delete collection[cardId];
     await saveCollection(collection);
     return true;
-  } catch (error) {
-    console.error('Error removing card from collection:', error);
-    throw error;
+  } catch (err) {
+    error('Storage', 'Error removing card from collection', err);
+    throw err;
   }
 };
 
@@ -60,7 +61,7 @@ export const getTotalCollectionValue = async (allCards) => {
     let totalValue = 0;
 
     Object.entries(collection).forEach(([cardId, quantity]) => {
-      const card = allCards.find(c => c.id === cardId);
+      const card = allCards.find((c) => c.id === cardId);
       if (card) {
         const rawP = parseFloat(card.price || 0);
         const price = rawP > 0 ? rawP : parseFloat(card.foilPrice || 0);
@@ -69,8 +70,8 @@ export const getTotalCollectionValue = async (allCards) => {
     });
 
     return totalValue;
-  } catch (error) {
-    console.error('Error calculating collection value:', error);
+  } catch (err) {
+    error('Storage', 'Error calculating collection value', err);
     return 0;
   }
 };
@@ -80,8 +81,8 @@ export const getWatchlist = async () => {
   try {
     const data = await AsyncStorage.getItem(WATCHLIST_KEY);
     return data ? JSON.parse(data) : [];
-  } catch (error) {
-    console.error('Error getting watchlist:', error);
+  } catch (err) {
+    error('Storage', 'Error getting watchlist', err);
     return [];
   }
 };
@@ -90,8 +91,8 @@ export const saveWatchlist = async (watchlist) => {
   try {
     await AsyncStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlist));
     return true;
-  } catch (error) {
-    console.error('Error saving watchlist:', error);
+  } catch (err) {
+    error('Storage', 'Error saving watchlist', err);
     return false;
   }
 };
@@ -107,9 +108,9 @@ export const toggleWatchlistCard = async (cardId) => {
     }
     await saveWatchlist(watchlist);
     return watchlist;
-  } catch (error) {
-    console.error('Error toggling watchlist:', error);
-    throw error;
+  } catch (err) {
+    error('Storage', 'Error toggling watchlist', err);
+    throw err;
   }
 };
 
@@ -118,8 +119,8 @@ export const getPortfolioHistory = async () => {
   try {
     const data = await AsyncStorage.getItem(PORTFOLIO_HISTORY_KEY);
     return data ? JSON.parse(data) : [];
-  } catch (error) {
-    console.error('Error getting portfolio history:', error);
+  } catch (err) {
+    error('Storage', 'Error getting portfolio history', err);
     return [];
   }
 };
@@ -140,8 +141,8 @@ export const savePortfolioSnapshot = async (value) => {
     const trimmed = history.slice(-365);
     await AsyncStorage.setItem(PORTFOLIO_HISTORY_KEY, JSON.stringify(trimmed));
     return true;
-  } catch (error) {
-    console.error('Error saving portfolio snapshot:', error);
+  } catch (err) {
+    error('Storage', 'Error saving portfolio snapshot', err);
     return false;
   }
 };
@@ -149,7 +150,7 @@ export const savePortfolioSnapshot = async (value) => {
 export const getCollectionStats = async (allCards, fullSet = false) => {
   try {
     const collection = await getCollection();
-    const allCardIds = new Set(allCards.map(c => c.id));
+    const allCardIds = new Set(allCards.map((c) => c.id));
 
     // Only count cards that exist in the API
     let totalCards = 0;
@@ -168,7 +169,7 @@ export const getCollectionStats = async (allCards, fullSet = false) => {
     // Unique: 1 copy per card
     // Owned is capped at the max copies for that card
     const bySet = {};
-    allCards.forEach(card => {
+    allCards.forEach((card) => {
       const type = card.type || '';
       const isPromo = card.promo === '1' || card.promo === 1;
       if (type === 'Rune' || isPromo) return;
@@ -196,7 +197,7 @@ export const getCollectionStats = async (allCards, fullSet = false) => {
 
     // Group by rarity
     const byRarity = {};
-    allCards.forEach(card => {
+    allCards.forEach((card) => {
       const rarity = card.rarity || 'Unknown';
       if (!byRarity[rarity]) byRarity[rarity] = { owned: 0, total: 0 };
       if (fullSet) {
@@ -208,12 +209,16 @@ export const getCollectionStats = async (allCards, fullSet = false) => {
       } else {
         byRarity[rarity].total += 1;
       }
-      if (collection[card.id]) byRarity[rarity].owned += Math.min(collection[card.id], fullSet ? (card.type === 'Legend' || card.type === 'Battlefield' ? 1 : 3) : 1);
+      if (collection[card.id])
+        byRarity[rarity].owned += Math.min(
+          collection[card.id],
+          fullSet ? (card.type === 'Legend' || card.type === 'Battlefield' ? 1 : 3) : 1
+        );
     });
 
     // Group by color
     const byColor = {};
-    allCards.forEach(card => {
+    allCards.forEach((card) => {
       const colors = card.color ? (Array.isArray(card.color) ? card.color : [card.color]) : [];
       if (colors.length === 0) {
         const c = 'Colorless';
@@ -221,7 +226,7 @@ export const getCollectionStats = async (allCards, fullSet = false) => {
         byColor[c].total += 1;
         if (collection[card.id]) byColor[c].owned += Math.min(collection[card.id], 1);
       } else {
-        colors.forEach(color => {
+        colors.forEach((color) => {
           const c = color || 'Colorless';
           if (!byColor[c]) byColor[c] = { owned: 0, total: 0 };
           byColor[c].total += 1;
@@ -232,7 +237,7 @@ export const getCollectionStats = async (allCards, fullSet = false) => {
 
     // Group by category (type)
     const byCategory = {};
-    allCards.forEach(card => {
+    allCards.forEach((card) => {
       const isPromo = card.promo === '1' || card.promo === 1;
       let cat;
       if (isPromo) cat = 'Promo';
@@ -251,8 +256,8 @@ export const getCollectionStats = async (allCards, fullSet = false) => {
       byColor,
       byCategory,
     };
-  } catch (error) {
-    console.error('Error getting collection stats:', error);
+  } catch (err) {
+    error('Storage', 'Error getting collection stats', err);
     return {
       totalCards: 0,
       uniqueCards: 0,
@@ -281,7 +286,9 @@ export const getPriceAlerts = async () => {
   try {
     const data = await AsyncStorage.getItem(ALERTS_KEY);
     return data ? JSON.parse(data) : {};
-  } catch { return {}; }
+  } catch {
+    return {};
+  }
 };
 
 export const setPriceAlert = async (cardId, alertData) => {
@@ -294,7 +301,9 @@ export const setPriceAlert = async (cardId, alertData) => {
     }
     await AsyncStorage.setItem(ALERTS_KEY, JSON.stringify(alerts));
     return alerts;
-  } catch { return {}; }
+  } catch {
+    return {};
+  }
 };
 
 // ===== PURCHASE PRICES (P&L) =====
@@ -304,7 +313,9 @@ export const getPurchasePrices = async () => {
   try {
     const data = await AsyncStorage.getItem(PURCHASE_PRICES_KEY);
     return data ? JSON.parse(data) : {};
-  } catch { return {}; }
+  } catch {
+    return {};
+  }
 };
 
 export const setPurchasePrice = async (cardId, price) => {
@@ -317,7 +328,9 @@ export const setPurchasePrice = async (cardId, price) => {
     }
     await AsyncStorage.setItem(PURCHASE_PRICES_KEY, JSON.stringify(prices));
     return prices;
-  } catch { return {}; }
+  } catch {
+    return {};
+  }
 };
 
 // ===== DAILY DIGEST SETTINGS =====
@@ -327,12 +340,16 @@ export const getDigestSettings = async () => {
   try {
     const data = await AsyncStorage.getItem(DIGEST_KEY);
     return data ? JSON.parse(data) : { enabled: false, hour: 9, minute: 0 };
-  } catch { return { enabled: false, hour: 9, minute: 0 }; }
+  } catch {
+    return { enabled: false, hour: 9, minute: 0 };
+  }
 };
 
 export const saveDigestSettings = async (settings) => {
   try {
     await AsyncStorage.setItem(DIGEST_KEY, JSON.stringify(settings));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 };

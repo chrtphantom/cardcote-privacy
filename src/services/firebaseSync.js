@@ -4,9 +4,10 @@
 // même quand l'app est fermée.
 
 import { db } from './firebase';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getPriceAlerts, getWatchlist, getDigestSettings } from './storage';
+import { log, error } from '../utils/logger';
 
 // Clé pour stocker l'identifiant unique de l'utilisateur
 const USER_ID_KEY = 'cardcote_user_id';
@@ -31,7 +32,7 @@ export const getUserId = async () => {
     }
     return userId;
   } catch (err) {
-    console.error('Error getting user ID:', err);
+    error('FirebaseSync', 'Error getting user ID', err);
     return null;
   }
 };
@@ -44,15 +45,19 @@ export const syncPushToken = async (pushToken) => {
     if (!userId || !pushToken) return;
 
     const userRef = doc(db, 'users', userId);
-    await setDoc(userRef, {
-      fcmToken: pushToken,
-      platform: require('react-native').Platform.OS,
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    await setDoc(
+      userRef,
+      {
+        fcmToken: pushToken,
+        platform: require('react-native').Platform.OS,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
 
-    console.log('Push token synced to Firebase');
+    log('FirebaseSync', 'Push token synced to Firebase');
   } catch (err) {
-    console.error('Error syncing push token:', err);
+    error('FirebaseSync', 'Error syncing push token', err);
   }
 };
 
@@ -65,14 +70,18 @@ export const syncPriceAlerts = async () => {
 
     const alerts = await getPriceAlerts();
     const userRef = doc(db, 'users', userId);
-    await setDoc(userRef, {
-      alerts: alerts,
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    await setDoc(
+      userRef,
+      {
+        alerts: alerts,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
 
-    console.log('Price alerts synced to Firebase');
+    log('FirebaseSync', 'Price alerts synced to Firebase');
   } catch (err) {
-    console.error('Error syncing price alerts:', err);
+    error('FirebaseSync', 'Error syncing price alerts', err);
   }
 };
 
@@ -84,14 +93,18 @@ export const syncWatchlist = async () => {
 
     const watchlist = await getWatchlist();
     const userRef = doc(db, 'users', userId);
-    await setDoc(userRef, {
-      watchlist: watchlist,
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    await setDoc(
+      userRef,
+      {
+        watchlist: watchlist,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
 
-    console.log('Watchlist synced to Firebase');
+    log('FirebaseSync', 'Watchlist synced to Firebase');
   } catch (err) {
-    console.error('Error syncing watchlist:', err);
+    error('FirebaseSync', 'Error syncing watchlist', err);
   }
 };
 
@@ -103,14 +116,18 @@ export const syncDigestSettings = async () => {
 
     const settings = await getDigestSettings();
     const userRef = doc(db, 'users', userId);
-    await setDoc(userRef, {
-      digestSettings: settings,
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    await setDoc(
+      userRef,
+      {
+        digestSettings: settings,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
 
-    console.log('Digest settings synced to Firebase');
+    log('FirebaseSync', 'Digest settings synced to Firebase');
   } catch (err) {
-    console.error('Error syncing digest settings:', err);
+    error('FirebaseSync', 'Error syncing digest settings', err);
   }
 };
 
@@ -121,14 +138,18 @@ export const syncPremiumStatus = async (isPremium) => {
     if (!userId) return;
 
     const userRef = doc(db, 'users', userId);
-    await setDoc(userRef, {
-      isPremium: isPremium,
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    await setDoc(
+      userRef,
+      {
+        isPremium: isPremium,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
 
-    console.log('Premium status synced to Firebase');
+    log('FirebaseSync', 'Premium status synced to Firebase');
   } catch (err) {
-    console.error('Error syncing premium status:', err);
+    error('FirebaseSync', 'Error syncing premium status', err);
   }
 };
 
@@ -145,15 +166,19 @@ export const syncAllToFirebase = async () => {
     ]);
 
     const userRef = doc(db, 'users', userId);
-    await setDoc(userRef, {
-      alerts,
-      watchlist,
-      digestSettings,
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    await setDoc(
+      userRef,
+      {
+        alerts,
+        watchlist,
+        digestSettings,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
 
-    console.log('All data synced to Firebase');
+    log('FirebaseSync', 'All data synced to Firebase');
   } catch (err) {
-    console.error('Error syncing all data to Firebase:', err);
+    error('FirebaseSync', 'Error syncing all data to Firebase', err);
   }
 };

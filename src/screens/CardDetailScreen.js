@@ -1,24 +1,33 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { ROUTES } from '../constants/routes';
+import { error } from '../utils/logger';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   FlatList,
-  Image,
   TouchableOpacity,
   Linking,
   Alert,
   ActivityIndicator,
   Modal,
-  Dimensions,
   TextInput,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
 import { RARITY_COLORS, COLOR_ICONS } from '../constants/cardConstants';
 import { cleanCardText } from '../utils/stringUtils';
-import { addCardToCollection, getCollection, getWatchlist, toggleWatchlistCard, getUniqueCardCount, getPriceAlerts, setPriceAlert } from '../services/storage';
+import {
+  addCardToCollection,
+  getCollection,
+  getWatchlist,
+  toggleWatchlistCard,
+  getUniqueCardCount,
+  getPriceAlerts,
+  setPriceAlert,
+} from '../services/storage';
 import { fetchAllCards } from '../services/api';
 import PriceChange from '../components/PriceChange';
 import ExpandedPriceChart from '../components/ExpandedPriceChart';
@@ -32,7 +41,7 @@ const CardDetailScreen = ({ route, navigation }) => {
   const { isPremium, limits } = usePremium();
   const { currency } = useCurrency();
   const [quantity, setQuantity] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [showFullscreen, setShowFullscreen] = useState(false);
   const [isWatchlisted, setIsWatchlisted] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -64,57 +73,61 @@ const CardDetailScreen = ({ route, navigation }) => {
   // Currency symbol computed once
   const currencySymbol = currency === 'EUR' ? '€' : '$';
 
-  useEffect(() => {
-    loadQuantity();
-    loadWatchlistStatus();
-    const loadAlert = async () => {
-      const alerts = await getPriceAlerts();
-      if (alerts[card.id]) {
-        setPriceAlertState(alerts[card.id]);
-        setAlertLow(alerts[card.id].low?.toString() || '');
-        setAlertHigh(alerts[card.id].high?.toString() || '');
-      } else {
-        setPriceAlertState(null);
-        setAlertLow('');
-        setAlertHigh('');
-      }
-    };
-    loadAlert();
-
-    // Similar cards — same set, sorted by price desc
-    const loadSimilarCards = async () => {
-      try {
-        const allCards = await fetchAllCards();
-        const similar = allCards
-          .filter(c => c.set_name === card.set_name && c.id !== card.id)
-          .sort((a, b) => parseFloat(b.price || 0) - parseFloat(a.price || 0))
-          .slice(0, 12);
-        setSimilarCards(similar);
-      } catch (e) {
-        console.error('Error loading similar cards:', e);
-      }
-    };
-    loadSimilarCards();
-  }, [card.id]);
-
-  const loadQuantity = async () => {
+  const loadQuantity = useCallback(async () => {
     try {
       const collection = await getCollection();
       setQuantity(collection[card.id] || 0);
-    } catch (error) {
-      console.error('Error loading quantity:', error);
+    } catch (err) {
+      error('CardDetail', 'Error loading quantity', err);
     }
-  };
+  }, [card.id]);
 
   // CD7 — Load watchlist status
-  const loadWatchlistStatus = async () => {
+  const loadWatchlistStatus = useCallback(async () => {
     try {
       const watchlist = await getWatchlist();
       setIsWatchlisted(watchlist.includes(card.id));
-    } catch (error) {
-      console.error('Error loading watchlist:', error);
+    } catch (err) {
+      error('CardDetail', 'Error loading watchlist', err);
     }
-  };
+  }, [card.id]);
+
+  useEffect(() => {
+    const loadAllData = async () => {
+      setLoading(true);
+      try {
+        await Promise.all([
+          loadQuantity(),
+          loadWatchlistStatus(),
+          (async () => {
+            const alerts = await getPriceAlerts();
+            if (alerts[card.id]) {
+              setPriceAlertState(alerts[card.id]);
+              setAlertLow(alerts[card.id].low?.toString() || '');
+              setAlertHigh(alerts[card.id].high?.toString() || '');
+            } else {
+              setPriceAlertState(null);
+              setAlertLow('');
+              setAlertHigh('');
+            }
+          })(),
+          (async () => {
+            const allCards = await fetchAllCards();
+            const similar = allCards
+              .filter((c) => c.set_name === card.set_name && c.id !== card.id)
+              .sort((a, b) => parseFloat(b.price || 0) - parseFloat(a.price || 0))
+              .slice(0, 12);
+            setSimilarCards(similar);
+          })(),
+        ]);
+      } catch (err) {
+        error('CardDetail', 'Error loading card detail data', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadAllData();
+  }, [card.id, card.set_name, loadQuantity, loadWatchlistStatus]);
 
   // CD7 — Toggle watchlist (with Free limit)
   const handleToggleWatchlist = async () => {
@@ -123,17 +136,19 @@ const CardDetailScreen = ({ route, navigation }) => {
         const watchlist = await getWatchlist();
         if (watchlist.length >= limits.maxWatchlistCards) {
           setUpsellTrigger('watchlist');
-          setShowUpsell(true);
+          setShowUpsell((prev) => !prev);
           return;
         }
       }
       const result = await toggleWatchlistCard(card.id);
       setIsWatchlisted(result.includes(card.id));
-      showToastMsg(result.includes(card.id)
-        ? `${card.name} added to Watchlist`
-        : `${card.name} removed from Watchlist`);
-    } catch (error) {
-      console.error('Error toggling watchlist:', error);
+      showToastMsg(
+        result.includes(card.id)
+          ? `${card.name} added to Watchlist`
+          : `${card.name} removed from Watchlist`
+      );
+    } catch (err) {
+      error('CardDetail', 'Error toggling watchlist', err);
     }
   };
 
@@ -146,7 +161,7 @@ const CardDetailScreen = ({ route, navigation }) => {
       const currentCount = await getUniqueCardCount();
       if (currentCount >= limits.maxCollectionCards) {
         setUpsellTrigger('collection');
-        setShowUpsell(true);
+        setShowUpsell((prev) => !prev);
         return;
       }
     }
@@ -155,37 +170,17 @@ const CardDetailScreen = ({ route, navigation }) => {
       setLoading(true);
       await addCardToCollection(card.id, qty);
       setQuantity(newQuantity);
-      const msg = qty > 0
-        ? newQuantity === 1
-          ? `${card.name} added to collection`
-          : `${card.name} — quantity: ${newQuantity}`
-        : newQuantity === 0
-          ? `${card.name} removed from collection`
-          : `${card.name} — quantity: ${newQuantity}`;
+      const msg =
+        qty > 0
+          ? newQuantity === 1
+            ? `${card.name} added to collection`
+            : `${card.name} — quantity: ${newQuantity}`
+          : newQuantity === 0
+            ? `${card.name} removed from collection`
+            : `${card.name} — quantity: ${newQuantity}`;
       showToastMsg(msg);
-    } catch (error) {
-      console.error('Error updating collection:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAddToCollection = async (qty) => {
-    try {
-      setLoading(true);
-      const newQuantity = quantity + qty;
-      if (newQuantity < 0) return;
-
-      await addCardToCollection(card.id, qty);
-      setQuantity(newQuantity);
-
-      Alert.alert(
-        'Success',
-        `${card.name} quantity updated to ${newQuantity}`
-      );
-    } catch (error) {
-      console.error('Error updating collection:', error);
-      Alert.alert('Error', 'Failed to update collection');
+    } catch (err) {
+      error('CardDetail', 'Error updating collection', err);
     } finally {
       setLoading(false);
     }
@@ -200,24 +195,31 @@ const CardDetailScreen = ({ route, navigation }) => {
     };
     await setPriceAlert(card.id, alertData);
     setPriceAlertState(alertData);
-    setShowAlertModal(false);
+    setShowAlertModal((prev) => !prev);
     showToastMsg('Price alert saved');
   };
 
-  const handleDeleteAlert = async () => {
-    await setPriceAlert(card.id, null);
-    setPriceAlertState(null);
-    setAlertLow('');
-    setAlertHigh('');
-    setShowAlertModal(false);
-    showToastMsg('Alert deleted');
+  const handleDeleteAlert = () => {
+    Alert.alert('Delete Alert', 'Are you sure you want to delete this price alert?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await setPriceAlert(card.id, null);
+          setPriceAlertState(null);
+          setAlertLow('');
+          setAlertHigh('');
+          setShowAlertModal((prev) => !prev);
+          showToastMsg('Alert deleted');
+        },
+      },
+    ]);
   };
 
   const openCardmarket = () => {
     if (card.cmurl) {
-      Linking.openURL(card.cmurl).catch(() =>
-        Alert.alert('Error', 'Unable to open Cardmarket')
-      );
+      Linking.openURL(card.cmurl).catch(() => Alert.alert('Error', 'Unable to open Cardmarket'));
     }
   };
 
@@ -225,9 +227,7 @@ const CardDetailScreen = ({ route, navigation }) => {
     const tcgUrl = card.marketIds
       ? `https://www.tcgplayer.com/product/${card.marketIds}`
       : `https://www.tcgplayer.com/search/riftbound-league-of-legends-trading-card-game/product?q=${encodeURIComponent(card.name)}&productLineName=riftbound-league-of-legends-trading-card-game&view=grid`;
-    Linking.openURL(tcgUrl).catch(() =>
-      Alert.alert('Error', 'Unable to open TCGPlayer')
-    );
+    Linking.openURL(tcgUrl).catch(() => Alert.alert('Error', 'Unable to open TCGPlayer'));
   };
 
   const rawPrice = parseFloat(card.price || 0);
@@ -246,15 +246,20 @@ const CardDetailScreen = ({ route, navigation }) => {
   const rarityColor = RARITY_COLORS[card.rarity] || RARITY_COLORS.Common;
   const cardColors = card.color && card.color.length > 0 ? card.color : [];
 
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
+
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.contentContainer}
-    >
+    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       {/* Card Image — tap to zoom */}
       <TouchableOpacity
         style={styles.imageContainer}
-        onPress={() => setShowFullscreen(true)}
+        onPress={() => setShowFullscreen((prev) => !prev)}
         activeOpacity={0.9}
         accessibilityLabel={card.name + ' card image, tap to zoom'}
         accessibilityRole="imagebutton"
@@ -262,7 +267,8 @@ const CardDetailScreen = ({ route, navigation }) => {
         <Image
           source={{ uri: card.image }}
           style={styles.cardImage}
-          resizeMode="cover"
+          contentFit="cover"
+          cachePolicy="memory-disk"
         />
         <View style={styles.zoomHint}>
           <MaterialCommunityIcons name="magnify-plus-outline" size={14} color={COLORS.gray} />
@@ -275,16 +281,16 @@ const CardDetailScreen = ({ route, navigation }) => {
         visible={showFullscreen}
         transparent
         animationType="fade"
-        onRequestClose={() => setShowFullscreen(false)}
+        onRequestClose={() => setShowFullscreen((prev) => !prev)}
       >
         <TouchableOpacity
           style={styles.fullscreenOverlay}
           activeOpacity={1}
-          onPress={() => setShowFullscreen(false)}
+          onPress={() => setShowFullscreen((prev) => !prev)}
         >
           <TouchableOpacity
             style={styles.fullscreenClose}
-            onPress={() => setShowFullscreen(false)}
+            onPress={() => setShowFullscreen((prev) => !prev)}
             accessibilityLabel="Close fullscreen"
             accessibilityRole="button"
           >
@@ -293,7 +299,8 @@ const CardDetailScreen = ({ route, navigation }) => {
           <Image
             source={{ uri: card.image }}
             style={styles.fullscreenImage}
-            resizeMode="contain"
+            contentFit="contain"
+            cachePolicy="memory-disk"
           />
           <Text style={styles.fullscreenHintText}>Tap to close</Text>
         </TouchableOpacity>
@@ -321,14 +328,19 @@ const CardDetailScreen = ({ route, navigation }) => {
         </View>
 
         <Text style={styles.cardSubtitle}>
-          #{card.id} · {card.type || 'Unit'}{card.cost ? ` · Cost ${card.cost}` : ''}{card.might ? ` · Might ${card.might}` : ''}
+          #{card.id} · {card.type || 'Unit'}
+          {card.cost ? ` · Cost ${card.cost}` : ''}
+          {card.might ? ` · Might ${card.might}` : ''}
         </Text>
 
         {/* CD3 — Badges */}
         <View style={styles.badgeRow}>
           {/* Rarity badge */}
           <View
-            style={[styles.badge, { backgroundColor: rarityColor + '18', borderColor: rarityColor + '60' }]}
+            style={[
+              styles.badge,
+              { backgroundColor: rarityColor + '18', borderColor: rarityColor + '60' },
+            ]}
             accessibilityLabel={card.rarity + ' rarity'}
             accessibilityRole="text"
           >
@@ -345,7 +357,12 @@ const CardDetailScreen = ({ route, navigation }) => {
               accessibilityRole="text"
             >
               {COLOR_ICONS[color] ? (
-                <Image source={{ uri: COLOR_ICONS[color] }} style={styles.badgeColorIcon} resizeMode="contain" />
+                <Image
+                  source={{ uri: COLOR_ICONS[color] }}
+                  style={styles.badgeColorIcon}
+                  contentFit="contain"
+                  cachePolicy="memory-disk"
+                />
               ) : null}
               <Text style={styles.badgeColorText}>{color}</Text>
             </View>
@@ -403,7 +420,12 @@ const CardDetailScreen = ({ route, navigation }) => {
           <View style={styles.chartDivider} />
           <Text style={styles.chartSectionTitle}>PRICE HISTORY</Text>
           <View style={styles.chartWrapper}>
-            <ExpandedPriceChart cardId={card.id} currency={currency} isPremium={isPremium} embedded={true} />
+            <ExpandedPriceChart
+              cardId={card.id}
+              currency={currency}
+              isPremium={isPremium}
+              embedded={true}
+            />
           </View>
         </View>
       </View>
@@ -437,9 +459,7 @@ const CardDetailScreen = ({ route, navigation }) => {
               <MaterialCommunityIcons name="minus" size={18} color={COLORS.danger} />
             </TouchableOpacity>
           )}
-          {quantity > 0 && (
-            <Text style={styles.qtyNum}>{quantity}</Text>
-          )}
+          {quantity > 0 && <Text style={styles.qtyNum}>{quantity}</Text>}
           <TouchableOpacity
             style={[styles.qtyBtnPlus, quantity === 0 && styles.qtyBtnPlusBig]}
             onPress={() => handleQuantityChange(1)}
@@ -463,7 +483,7 @@ const CardDetailScreen = ({ route, navigation }) => {
         <PremiumGate feature="Price Alerts — Premium">
           <TouchableOpacity
             style={styles.alertRow}
-            onPress={() => setShowAlertModal(true)}
+            onPress={() => setShowAlertModal((prev) => !prev)}
             activeOpacity={0.8}
             accessibilityLabel="Set price alert"
             accessibilityRole="button"
@@ -478,7 +498,9 @@ const CardDetailScreen = ({ route, navigation }) => {
                 ? [
                     priceAlert.low ? `Below ${currencySymbol}${priceAlert.low}` : '',
                     priceAlert.high ? `Above ${currencySymbol}${priceAlert.high}` : '',
-                  ].filter(Boolean).join(' \u00b7 ')
+                  ]
+                    .filter(Boolean)
+                    .join(' \u00b7 ')
                 : 'Set a price alert'}
             </Text>
             <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.gray} />
@@ -514,16 +536,14 @@ const CardDetailScreen = ({ route, navigation }) => {
         visible={showAlertModal}
         transparent
         animationType="slide"
-        onRequestClose={() => setShowAlertModal(false)}
+        onRequestClose={() => setShowAlertModal((prev) => !prev)}
       >
         <View style={styles.alertModalOverlay}>
           <View style={styles.alertModalCard}>
             <Text style={styles.alertModalTitle}>Price Alert</Text>
             <Text style={styles.alertModalCardName}>{card.name}</Text>
 
-            <Text style={styles.alertModalLabel}>
-              Notify if price drops below:
-            </Text>
+            <Text style={styles.alertModalLabel}>Notify if price drops below:</Text>
             <TextInput
               style={styles.alertInput}
               value={alertLow}
@@ -534,9 +554,7 @@ const CardDetailScreen = ({ route, navigation }) => {
               accessibilityLabel="Low price threshold"
             />
 
-            <Text style={styles.alertModalLabel}>
-              Notify if price rises above:
-            </Text>
+            <Text style={styles.alertModalLabel}>Notify if price rises above:</Text>
             <TextInput
               style={styles.alertInput}
               value={alertHigh}
@@ -568,7 +586,7 @@ const CardDetailScreen = ({ route, navigation }) => {
               )}
               <TouchableOpacity
                 style={styles.alertBtnCancel}
-                onPress={() => setShowAlertModal(false)}
+                onPress={() => setShowAlertModal((prev) => !prev)}
                 accessibilityLabel="Cancel"
                 accessibilityRole="button"
               >
@@ -589,10 +607,12 @@ const CardDetailScreen = ({ route, navigation }) => {
               data={similarCards}
               keyExtractor={(item) => item.id}
               showsHorizontalScrollIndicator={false}
+              initialNumToRender={5}
+              maxToRenderPerBatch={3}
+              windowSize={3}
               renderItem={({ item }) => {
-                const itemPrice = currency === 'EUR'
-                  ? parseFloat(item.cmPrice || 0)
-                  : parseFloat(item.price || 0);
+                const itemPrice =
+                  currency === 'EUR' ? parseFloat(item.cmPrice || 0) : parseFloat(item.price || 0);
                 const sym = currency === 'EUR' ? '€' : '$';
                 return (
                   <TouchableOpacity
@@ -605,10 +625,16 @@ const CardDetailScreen = ({ route, navigation }) => {
                     <Image
                       source={{ uri: item.image }}
                       style={styles.similarImage}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
                     />
-                    <Text style={styles.similarCardName} numberOfLines={2}>{item.name}</Text>
-                    <Text style={styles.similarCardPrice}>{sym}{itemPrice.toFixed(2)}</Text>
+                    <Text style={styles.similarCardName} numberOfLines={2}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.similarCardPrice}>
+                      {sym}
+                      {itemPrice.toFixed(2)}
+                    </Text>
                   </TouchableOpacity>
                 );
               }}
@@ -628,8 +654,11 @@ const CardDetailScreen = ({ route, navigation }) => {
 
       <PremiumUpsellModal
         visible={showUpsell}
-        onClose={() => setShowUpsell(false)}
-        onUpgrade={() => { setShowUpsell(false); navigation.navigate('Settings'); }}
+        onClose={() => setShowUpsell((prev) => !prev)}
+        onUpgrade={() => {
+          setShowUpsell((prev) => !prev);
+          navigation.navigate(ROUTES.SETTINGS);
+        }}
         trigger={upsellTrigger}
       />
     </ScrollView>
@@ -656,6 +685,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
   },
   zoomHint: {
     position: 'absolute',
@@ -665,6 +695,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.6)',
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingHorizontal: 8,
     paddingVertical: 4,
     gap: 4,
@@ -686,6 +717,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -728,6 +760,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderRadius: 20,
+    borderCurve: 'continuous',
     paddingVertical: 5,
     paddingHorizontal: 12,
     borderWidth: 1,
@@ -736,6 +769,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
+    borderCurve: 'continuous',
   },
   badgeText: {
     fontSize: 12,
@@ -746,6 +780,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderRadius: 20,
+    borderCurve: 'continuous',
     paddingVertical: 5,
     paddingHorizontal: 12,
     backgroundColor: 'rgba(90,90,122,0.15)',
@@ -763,6 +798,7 @@ const styles = StyleSheet.create({
   },
   badgeSet: {
     borderRadius: 20,
+    borderCurve: 'continuous',
     paddingVertical: 5,
     paddingHorizontal: 12,
     backgroundColor: 'rgba(233,69,96,0.10)',
@@ -821,6 +857,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     marginHorizontal: SIZES.lg,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     marginBottom: SIZES.lg,
   },
   sectionTitle: {
@@ -839,6 +876,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     padding: SIZES.md,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     alignItems: 'center',
   },
   priceLabel: {
@@ -874,6 +912,7 @@ const styles = StyleSheet.create({
   chartWrapper: {
     marginHorizontal: -SIZES.lg,
     borderRadius: 0,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
 
@@ -886,6 +925,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     marginHorizontal: SIZES.lg,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     marginBottom: SIZES.lg,
   },
   collectionLeft: {
@@ -927,6 +967,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(255,68,68,0.12)',
@@ -937,6 +978,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(0,208,132,0.12)',
@@ -947,6 +989,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    borderCurve: 'continuous',
   },
   qtyNum: {
     color: COLORS.white,
@@ -968,6 +1011,7 @@ const styles = StyleSheet.create({
     paddingVertical: SIZES.lg,
     paddingHorizontal: SIZES.lg,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
     gap: SIZES.md,
@@ -1007,6 +1051,7 @@ const styles = StyleSheet.create({
     gap: SIZES.sm,
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     paddingHorizontal: SIZES.md,
     paddingVertical: SIZES.lg,
     minHeight: 52,
@@ -1050,6 +1095,7 @@ const styles = StyleSheet.create({
   alertInput: {
     backgroundColor: COLORS.background,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     color: COLORS.white,
     fontSize: FONTS.body,
@@ -1063,6 +1109,7 @@ const styles = StyleSheet.create({
   alertBtnSave: {
     backgroundColor: COLORS.accent,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     alignItems: 'center',
   },
@@ -1074,6 +1121,7 @@ const styles = StyleSheet.create({
   alertBtnDelete: {
     backgroundColor: 'transparent',
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     alignItems: 'center',
     borderWidth: 1,
@@ -1115,6 +1163,7 @@ const styles = StyleSheet.create({
     width: 100,
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.xs,
     alignItems: 'center',
   },
@@ -1122,6 +1171,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 124,
     borderRadius: 4,
+    borderCurve: 'continuous',
     marginBottom: SIZES.xs,
   },
   similarCardName: {
@@ -1149,6 +1199,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,215,0,0.4)',
     borderRadius: 12,
+    borderCurve: 'continuous',
     paddingVertical: 10,
     paddingHorizontal: 20,
   },

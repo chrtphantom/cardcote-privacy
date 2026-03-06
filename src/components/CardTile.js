@@ -1,15 +1,9 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
+import { memo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
 
-const CardTile = ({ card, onPress, loading = false }) => {
+const CardTile = memo(({ card, onPress, loading = false }) => {
   const rawPrice = parseFloat(card.price || 0);
   const price = rawPrice > 0 ? rawPrice : parseFloat(card.foilPrice || 0);
 
@@ -28,7 +22,8 @@ const CardTile = ({ card, onPress, loading = false }) => {
           <Image
             source={{ uri: card.image }}
             style={styles.image}
-            resizeMode="cover"
+            contentFit="cover"
+            cachePolicy="memory-disk"
           />
         )}
       </View>
@@ -40,12 +35,13 @@ const CardTile = ({ card, onPress, loading = false }) => {
       </View>
     </TouchableOpacity>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     marginBottom: SIZES.lg,
   },

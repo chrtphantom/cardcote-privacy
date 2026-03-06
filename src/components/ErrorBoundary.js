@@ -13,8 +13,18 @@ class ErrorBoundary extends React.Component {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error, errorInfo) {
-    console.error('ErrorBoundary caught:', error, errorInfo);
+  componentDidCatch(err, errorInfo) {
+    // Log en dev, envoie à Sentry en production
+    if (__DEV__) {
+      console.error('ErrorBoundary caught:', err, errorInfo);
+    }
+    // Import dynamique pour éviter les problèmes de dépendance circulaire
+    import('../services/sentry').then(({ captureError }) => {
+      captureError(err, {
+        componentStack: errorInfo?.componentStack,
+        source: 'ErrorBoundary',
+      });
+    });
   }
 
   handleRetry = () => {
@@ -74,6 +84,7 @@ const styles = StyleSheet.create({
     gap: SIZES.sm,
     backgroundColor: COLORS.accent,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     paddingHorizontal: SIZES.xl,
     paddingVertical: SIZES.md,
     marginTop: SIZES.sm,

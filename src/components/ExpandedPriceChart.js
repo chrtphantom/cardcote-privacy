@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,14 +7,12 @@ import {
   TouchableOpacity,
   Dimensions,
 } from 'react-native';
-import Svg, { Path, Line, Circle, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Path, Line, Circle, Text as SvgText } from 'react-native-svg';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
 import { fetchCardPriceHistory } from '../services/api';
 
-const FREE_PERIODS = [
-  { label: '7d', days: 7 },
-];
+const FREE_PERIODS = [{ label: '7d', days: 7 }];
 
 const ALL_PERIODS = [
   { label: '7d', days: 7 },
@@ -25,7 +23,13 @@ const ALL_PERIODS = [
 const CHART_HEIGHT = 140;
 const CHART_PADDING = { top: 16, bottom: 28, left: 44, right: 12 };
 
-const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false, isPremium = false }) => {
+const ExpandedPriceChart = ({
+  cardId,
+  currency,
+  onDetailsPress,
+  embedded = false,
+  isPremium = false,
+}) => {
   const PERIODS = isPremium ? ALL_PERIODS : FREE_PERIODS;
 
   const [priceData, setPriceData] = useState(null);
@@ -44,14 +48,16 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
         setError(null);
         const data = await fetchCardPriceHistory(cardId);
         if (!cancelled) setPriceData(data);
-      } catch (err) {
+      } catch (_err) {
         if (!cancelled) setError('Unable to load price data');
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [cardId]);
 
   // Select the right data source based on currency
@@ -67,47 +73,47 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
     if (!rawLines.length) return [];
 
     const now = Date.now() / 1000;
-    const period = PERIODS.find(p => p.label === selectedPeriod);
+    const period = PERIODS.find((p) => p.label === selectedPeriod);
     const cutoff = period.days ? now - period.days * 86400 : 0;
 
     const filtered = rawLines
-      .filter(point => {
+      .filter((point) => {
         const ts = parseFloat(point.date);
         return ts >= cutoff;
       })
-      .map(point => {
+      .map((point) => {
         const ts = parseFloat(point.date);
         // Use Normal price first, fallback to Foil, then closePrice
-        const price = parseFloat(point.Normal) ||
-                      parseFloat(point.Foil) ||
-                      parseFloat(point.closePrice) ||
-                      0;
+        const price =
+          parseFloat(point.Normal) || parseFloat(point.Foil) || parseFloat(point.closePrice) || 0;
         return { ts, price };
       })
-      .filter(p => p.price > 0)
+      .filter((p) => p.price > 0)
       .sort((a, b) => a.ts - b.ts);
 
     return filtered;
-  }, [rawLines, selectedPeriod]);
+  }, [rawLines, selectedPeriod, PERIODS]);
 
   // Use measured container width if available, fallback to screen-based calc
-  const effectiveWidth = containerWidth > 0
-    ? containerWidth
-    : Dimensions.get('window').width - SIZES.md * 4;
+  const effectiveWidth =
+    containerWidth > 0 ? containerWidth : Dimensions.get('window').width - SIZES.md * 4;
   const chartWidth = effectiveWidth - CHART_PADDING.left - CHART_PADDING.right;
   const chartH = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
 
-  const handleLayout = useCallback((e) => {
-    const { width } = e.nativeEvent.layout;
-    if (width > 0 && Math.abs(width - containerWidth) > 2) {
-      setContainerWidth(width);
-    }
-  }, [containerWidth]);
+  const handleLayout = useCallback(
+    (e) => {
+      const { width } = e.nativeEvent.layout;
+      if (width > 0 && Math.abs(width - containerWidth) > 2) {
+        setContainerWidth(width);
+      }
+    },
+    [containerWidth]
+  );
 
   // Compute min/max for Y axis
   const { minPrice, maxPrice } = useMemo(() => {
     if (!chartPoints.length) return { minPrice: 0, maxPrice: 1 };
-    const prices = chartPoints.map(p => p.price);
+    const prices = chartPoints.map((p) => p.price);
     let min = Math.min(...prices);
     let max = Math.max(...prices);
     // Add 10% padding
@@ -125,7 +131,7 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
     const tsRange = maxTs - minTs || 1;
     const priceRange = maxPrice - minPrice || 1;
 
-    return chartPoints.map(p => ({
+    return chartPoints.map((p) => ({
       x: CHART_PADDING.left + ((p.ts - minTs) / tsRange) * chartWidth,
       y: CHART_PADDING.top + (1 - (p.price - minPrice) / priceRange) * chartH,
       price: p.price,
@@ -136,7 +142,9 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
   // Build SVG path
   const pathD = useMemo(() => {
     if (svgPoints.length < 2) return '';
-    return svgPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    return svgPoints
+      .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(' ');
   }, [svgPoints]);
 
   // Area fill path (for gradient effect)
@@ -196,34 +204,43 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
     };
   }, []);
 
-  const findClosestPoint = useCallback((touchX) => {
-    if (!svgPoints.length) return;
-    let closest = 0;
-    let minDist = Infinity;
-    svgPoints.forEach((p, i) => {
-      const dist = Math.abs(p.x - touchX);
-      if (dist < minDist) {
-        minDist = dist;
-        closest = i;
+  const findClosestPoint = useCallback(
+    (touchX) => {
+      if (!svgPoints.length) return;
+      let closest = 0;
+      let minDist = Infinity;
+      svgPoints.forEach((p, i) => {
+        const dist = Math.abs(p.x - touchX);
+        if (dist < minDist) {
+          minDist = dist;
+          closest = i;
+        }
+      });
+      setTouchIndex(closest);
+    },
+    [svgPoints]
+  );
+
+  const handleTouchStart = useCallback(
+    (evt) => {
+      if (!isPremium) return;
+      // Cancel any pending hide timer when user touches again
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
       }
-    });
-    setTouchIndex(closest);
-  }, [svgPoints]);
+      findClosestPoint(evt.nativeEvent.locationX);
+    },
+    [isPremium, findClosestPoint]
+  );
 
-  const handleTouchStart = useCallback((evt) => {
-    if (!isPremium) return;
-    // Cancel any pending hide timer when user touches again
-    if (hideTimerRef.current) {
-      clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
-    findClosestPoint(evt.nativeEvent.locationX);
-  }, [isPremium, findClosestPoint]);
-
-  const handleTouchMove = useCallback((evt) => {
-    if (!isPremium) return;
-    findClosestPoint(evt.nativeEvent.locationX);
-  }, [isPremium, findClosestPoint]);
+  const handleTouchMove = useCallback(
+    (evt) => {
+      if (!isPremium) return;
+      findClosestPoint(evt.nativeEvent.locationX);
+    },
+    [isPremium, findClosestPoint]
+  );
 
   const handleTouchEnd = useCallback(() => {
     // Keep the value displayed for 2.5 seconds after release
@@ -271,7 +288,7 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
       {/* Period selector */}
       <View style={styles.topRow}>
         <View style={styles.periodSelector}>
-          {ALL_PERIODS.map(p => {
+          {ALL_PERIODS.map((p) => {
             const isLocked = !isPremium && p.label !== '7d';
             const isActive = selectedPeriod === p.label;
             return (
@@ -286,7 +303,9 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
                   if (!isLocked) setSelectedPeriod(p.label);
                 }}
                 activeOpacity={isLocked ? 1 : 0.7}
-                accessibilityLabel={isLocked ? `${p.label} price history (premium)` : `Show ${p.label} price history`}
+                accessibilityLabel={
+                  isLocked ? `${p.label} price history (premium)` : `Show ${p.label} price history`
+                }
                 accessibilityRole="button"
               >
                 <View style={styles.periodButtonInner}>
@@ -316,11 +335,13 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
         {/* Current price display */}
         {touchedPoint ? (
           <Text style={[styles.currentPrice, { color: trendColor }]}>
-            {currencySymbol}{touchedPoint.price.toFixed(2)}
+            {currencySymbol}
+            {touchedPoint.price.toFixed(2)}
           </Text>
         ) : (
           <Text style={[styles.currentPrice, { color: trendColor }]}>
-            {currencySymbol}{chartPoints[chartPoints.length - 1].price.toFixed(2)}
+            {currencySymbol}
+            {chartPoints[chartPoints.length - 1].price.toFixed(2)}
           </Text>
         )}
       </View>
@@ -374,12 +395,7 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
           ))}
 
           {/* Area fill */}
-          {areaD ? (
-            <Path
-              d={areaD}
-              fill={trendColor + '15'}
-            />
-          ) : null}
+          {areaD ? <Path d={areaD} fill={trendColor + '15'} /> : null}
 
           {/* Line */}
           {pathD ? (
@@ -422,7 +438,10 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
                 textAnchor="middle"
                 fontWeight="bold"
               >
-                {new Date(touchedPoint.ts * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                {new Date(touchedPoint.ts * 1000).toLocaleDateString('fr-FR', {
+                  day: 'numeric',
+                  month: 'short',
+                })}
               </SvgText>
             </>
           )}
@@ -431,7 +450,12 @@ const ExpandedPriceChart = ({ cardId, currency, onDetailsPress, embedded = false
 
       {/* Details button */}
       {onDetailsPress && (
-        <TouchableOpacity style={styles.detailsButton} onPress={onDetailsPress} accessibilityLabel="View card details" accessibilityRole="button">
+        <TouchableOpacity
+          style={styles.detailsButton}
+          onPress={onDetailsPress}
+          accessibilityLabel="View card details"
+          accessibilityRole="button"
+        >
           <Text style={styles.detailsButtonText}>View Details</Text>
         </TouchableOpacity>
       )}
@@ -454,6 +478,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderBottomWidth: 0,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
   },
   loadingText: {
     color: COLORS.gray,
@@ -481,6 +506,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.card,
   },
   periodButtonActive: {
@@ -520,6 +546,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIZES.lg,
     paddingVertical: SIZES.sm,
     borderRadius: 14,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: COLORS.accent,
   },

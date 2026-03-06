@@ -1,5 +1,6 @@
-import React, { memo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, TextInput } from 'react-native';
+import { memo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
@@ -19,269 +20,79 @@ const handlePLBlur = async (item, editingPLValue, onSavePurchasePrice, setEditin
 /**
  * Grid view (2-col) card item with image overlay, price, ID, qty buttons, and P&L input
  */
-export const CollectionCardGridItem = memo(({
-  item,
-  onPress,
-  onQuantityChange,
-  getCardPrice,
-  showPLPanel,
-  editingPLCardId,
-  setEditingPLCardId,
-  editingPLValue,
-  setEditingPLValue,
-  purchasePrices,
-  onSavePurchasePrice,
-}) => {
-  return (
-    <View style={styles.gridItem}>
-      <TouchableOpacity
-        onPress={onPress}
-        activeOpacity={0.7}
-        accessibilityLabel={`${item.card.name}, ${item.quantity} ${item.quantity === 1 ? 'copy' : 'copies'}`}
-        accessibilityRole="button"
-      >
-        <View style={styles.cardTile}>
-          <Image source={{ uri: item.card.image }} style={styles.cardImageGrid} resizeMode="cover" />
-          <LinearGradient colors={['transparent', 'rgba(0,0,0,0.85)']} style={styles.cardOverlay}>
-            <Text style={styles.cardOverlayName} numberOfLines={2}>
-              {item.card.name}
-            </Text>
-          </LinearGradient>
-        </View>
-      </TouchableOpacity>
-
-      {/* Price + Value Row */}
-      <View style={styles.cardValueRow}>
-        <Text style={styles.cardPriceGrid}>${(getCardPrice(item.card) * item.quantity).toFixed(2)}</Text>
-      </View>
-
-      {/* ID + Qty Buttons Row */}
-      <View style={styles.cardIdQtyRow}>
-        <Text style={styles.cardId}>#{item.card.id}</Text>
-        <View style={styles.qtyButtonsRight}>
-          <TouchableOpacity
-            onPress={() => onQuantityChange(item.cardId, item.quantity - 1)}
-            style={styles.qtyButton}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            accessibilityLabel={`Remove one ${item.card.name}`}
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons name="minus" size={10} color={COLORS.gray} />
-          </TouchableOpacity>
-          <Text style={styles.quantity}>{item.quantity}</Text>
-          <TouchableOpacity
-            onPress={() => onQuantityChange(item.cardId, item.quantity + 1)}
-            style={styles.qtyButton}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            accessibilityLabel={`Add one ${item.card.name}`}
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons name="plus" size={10} color={COLORS.gray} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* P&L Input Row */}
-      {showPLPanel && (
-        <View style={[styles.plInputRow, { paddingHorizontal: 8, paddingBottom: 6 }]}>
-          {editingPLCardId === item.cardId ? (
-            <TextInput
-              style={styles.plInput}
-              value={editingPLValue}
-              onChangeText={setEditingPLValue}
-              placeholder="Purchase price..."
-              placeholderTextColor={COLORS.gray}
-              keyboardType="decimal-pad"
-              onBlur={async () => {
-                await handlePLBlur(item, editingPLValue, onSavePurchasePrice, setEditingPLCardId);
-              }}
-              autoFocus
-            />
-          ) : (
-            <TouchableOpacity
-              style={styles.plInputTap}
-              onPress={() => {
-                setEditingPLCardId(item.cardId);
-                setEditingPLValue(purchasePrices[item.cardId]?.toString() || '');
-              }}
-              accessibilityLabel={`Edit purchase price for ${item.card.name}`}
-              accessibilityRole="button"
-            >
-              <MaterialCommunityIcons name="pencil-outline" size={12} color={COLORS.gray} />
-              <Text style={styles.plInputTapText}>
-                {purchasePrices[item.cardId] ? `$${purchasePrices[item.cardId].toFixed(2)}` : 'Price'}
-              </Text>
-              {purchasePrices[item.cardId] && (
-                <Text
-                  style={[
-                    styles.plCardPL,
-                    {
-                      color:
-                        getCardPrice(item.card) * item.quantity >
-                        purchasePrices[item.cardId] * item.quantity
-                          ? COLORS.success
-                          : COLORS.danger,
-                    },
-                  ]}
-                >
-                  {getCardPrice(item.card) - purchasePrices[item.cardId] >= 0 ? '+' : ''}
-                  ${((getCardPrice(item.card) - purchasePrices[item.cardId]) * item.quantity).toFixed(2)}
-                </Text>
-              )}
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-    </View>
-  );
-});
-
-/**
- * Grid 4-col view card item — more compact with mini qty buttons and P&L row
- */
-export const CollectionCardGrid4Item = memo(({
-  item,
-  onPress,
-  onQuantityChange,
-  getCardPrice,
-  showPLPanel,
-  editingPLCardId,
-  setEditingPLCardId,
-  editingPLValue,
-  setEditingPLValue,
-  purchasePrices,
-  onSavePurchasePrice,
-}) => {
-  return (
-    <View style={styles.grid4Item}>
-      <TouchableOpacity
-        onPress={onPress}
-        activeOpacity={0.7}
-        accessibilityLabel={`${item.card.name}, ${item.quantity} ${item.quantity === 1 ? 'copy' : 'copies'}`}
-        accessibilityRole="button"
-      >
-        <Image source={{ uri: item.card.image }} style={styles.cardImageGrid4} resizeMode="cover" />
-      </TouchableOpacity>
-
-      <Text style={styles.cardNameGrid4} numberOfLines={1}>
-        {item.card.name}
-      </Text>
-      <Text style={styles.cardPriceGrid4}>${(getCardPrice(item.card) * item.quantity).toFixed(2)}</Text>
-
-      <View style={styles.quantityControlGrid4}>
+export const CollectionCardGridItem = memo(
+  ({
+    item,
+    onPress,
+    onQuantityChange,
+    getCardPrice,
+    showPLPanel,
+    editingPLCardId,
+    setEditingPLCardId,
+    editingPLValue,
+    setEditingPLValue,
+    purchasePrices,
+    onSavePurchasePrice,
+  }) => {
+    return (
+      <View style={styles.gridItem}>
         <TouchableOpacity
-          onPress={() => onQuantityChange(item.cardId, item.quantity - 1)}
-          style={styles.qtyButtonMini}
-          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-          accessibilityLabel={`Remove one ${item.card.name}`}
+          onPress={onPress}
+          activeOpacity={0.7}
+          accessibilityLabel={`${item.card.name}, ${item.quantity} ${item.quantity === 1 ? 'copy' : 'copies'}`}
           accessibilityRole="button"
         >
-          <MaterialCommunityIcons name="minus" size={9} color={COLORS.gray} />
-        </TouchableOpacity>
-        <Text style={styles.quantityMini}>{item.quantity}</Text>
-        <TouchableOpacity
-          onPress={() => onQuantityChange(item.cardId, item.quantity + 1)}
-          style={styles.qtyButtonMini}
-          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-          accessibilityLabel={`Add one ${item.card.name}`}
-          accessibilityRole="button"
-        >
-          <MaterialCommunityIcons name="plus" size={9} color={COLORS.gray} />
-        </TouchableOpacity>
-      </View>
-
-      {/* P&L Row */}
-      {showPLPanel && (
-        <View style={styles.plRowGrid4}>
-          {editingPLCardId === item.cardId ? (
-            <TextInput
-              style={styles.plInputGrid4}
-              value={editingPLValue}
-              onChangeText={setEditingPLValue}
-              onBlur={async () => {
-                await handlePLBlur(item, editingPLValue, onSavePurchasePrice, setEditingPLCardId);
-              }}
-              keyboardType="decimal-pad"
-              placeholder="$"
-              placeholderTextColor={COLORS.gray}
-              autoFocus
-              accessibilityLabel={`Purchase price for ${item.card.name}`}
+          <View style={styles.cardTile}>
+            <Image
+              source={{ uri: item.card.image }}
+              style={styles.cardImageGrid}
+              contentFit="cover"
+              cachePolicy="memory-disk"
             />
-          ) : (
-            <TouchableOpacity
-              onPress={() => {
-                setEditingPLCardId(item.cardId);
-                setEditingPLValue(purchasePrices[item.cardId]?.toString() || '');
-              }}
-              accessibilityLabel={`Edit purchase price for ${item.card.name}`}
-              accessibilityRole="button"
-            >
-              <Text
-                style={[
-                  styles.plValueGrid4,
-                  {
-                    color: (() => {
-                      const buy = purchasePrices[item.cardId];
-                      if (!buy) return COLORS.gray;
-                      const currentPrice = getCardPrice(item.card);
-                      return currentPrice >= buy ? COLORS.success : COLORS.danger;
-                    })(),
-                  },
-                ]}
-              >
-                {purchasePrices[item.cardId] ? `$${purchasePrices[item.cardId]}` : '$-'}
+            <LinearGradient colors={['transparent', 'rgba(0,0,0,0.85)']} style={styles.cardOverlay}>
+              <Text style={styles.cardOverlayName} numberOfLines={2}>
+                {item.card.name}
               </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-    </View>
-  );
-});
+            </LinearGradient>
+          </View>
+        </TouchableOpacity>
 
-/**
- * List view card item — horizontal row with image, info, and qty controls on right
- */
-export const CollectionCardListItem = memo(({
-  item,
-  onPress,
-  onQuantityChange,
-  getCardPrice,
-  showPLPanel,
-  editingPLCardId,
-  setEditingPLCardId,
-  editingPLValue,
-  setEditingPLValue,
-  purchasePrices,
-  onSavePurchasePrice,
-}) => {
-  return (
-    <TouchableOpacity
-      style={styles.cardRowList}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityLabel={`${item.card.name}, ${item.quantity} ${item.quantity === 1 ? 'copy' : 'copies'}`}
-      accessibilityRole="button"
-    >
-      <Image source={{ uri: item.card.image }} style={styles.cardImageList} resizeMode="cover" />
-
-      <View style={styles.cardInfoList}>
-        <Text style={styles.cardName} numberOfLines={1}>
-          {item.card.name}
-        </Text>
-        <Text style={styles.cardSetList}>
-          {item.card.set_name} • {item.card.rarity}
-        </Text>
-        <View>
-          <Text style={styles.cardPriceList}>${(getCardPrice(item.card) * item.quantity).toFixed(2)}</Text>
-          <Text style={styles.cardUnitPriceList}>
-            ×{item.quantity} × ${getCardPrice(item.card).toFixed(2)}
+        {/* Price + Value Row */}
+        <View style={styles.cardValueRow}>
+          <Text style={styles.cardPriceGrid}>
+            ${(getCardPrice(item.card) * item.quantity).toFixed(2)}
           </Text>
+        </View>
+
+        {/* ID + Qty Buttons Row */}
+        <View style={styles.cardIdQtyRow}>
+          <Text style={styles.cardId}>#{item.card.id}</Text>
+          <View style={styles.qtyButtonsRight}>
+            <TouchableOpacity
+              onPress={() => onQuantityChange(item.cardId, item.quantity - 1)}
+              style={styles.qtyButton}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              accessibilityLabel={`Remove one ${item.card.name}`}
+              accessibilityRole="button"
+            >
+              <MaterialCommunityIcons name="minus" size={10} color={COLORS.gray} />
+            </TouchableOpacity>
+            <Text style={styles.quantity}>{item.quantity}</Text>
+            <TouchableOpacity
+              onPress={() => onQuantityChange(item.cardId, item.quantity + 1)}
+              style={styles.qtyButton}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              accessibilityLabel={`Add one ${item.card.name}`}
+              accessibilityRole="button"
+            >
+              <MaterialCommunityIcons name="plus" size={10} color={COLORS.gray} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* P&L Input Row */}
         {showPLPanel && (
-          <View style={styles.plInputRow}>
+          <View style={[styles.plInputRow, { paddingHorizontal: 8, paddingBottom: 6 }]}>
             {editingPLCardId === item.cardId ? (
               <TextInput
                 style={styles.plInput}
@@ -308,8 +119,8 @@ export const CollectionCardListItem = memo(({
                 <MaterialCommunityIcons name="pencil-outline" size={12} color={COLORS.gray} />
                 <Text style={styles.plInputTapText}>
                   {purchasePrices[item.cardId]
-                    ? `Bought $${purchasePrices[item.cardId].toFixed(2)}`
-                    : 'Purchase price'}
+                    ? `$${purchasePrices[item.cardId].toFixed(2)}`
+                    : 'Price'}
                 </Text>
                 {purchasePrices[item.cardId] && (
                   <Text
@@ -324,8 +135,11 @@ export const CollectionCardListItem = memo(({
                       },
                     ]}
                   >
-                    {getCardPrice(item.card) - purchasePrices[item.cardId] >= 0 ? '+' : ''}
-                    ${((getCardPrice(item.card) - purchasePrices[item.cardId]) * item.quantity).toFixed(2)}
+                    {getCardPrice(item.card) - purchasePrices[item.cardId] >= 0 ? '+' : ''}$
+                    {(
+                      (getCardPrice(item.card) - purchasePrices[item.cardId]) *
+                      item.quantity
+                    ).toFixed(2)}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -333,31 +147,258 @@ export const CollectionCardListItem = memo(({
           </View>
         )}
       </View>
+    );
+  }
+);
 
-      <View style={styles.quantityControlList}>
+/**
+ * Grid 4-col view card item — more compact with mini qty buttons and P&L row
+ */
+export const CollectionCardGrid4Item = memo(
+  ({
+    item,
+    onPress,
+    onQuantityChange,
+    getCardPrice,
+    showPLPanel,
+    editingPLCardId,
+    setEditingPLCardId,
+    editingPLValue,
+    setEditingPLValue,
+    purchasePrices,
+    onSavePurchasePrice,
+  }) => {
+    return (
+      <View style={styles.grid4Item}>
         <TouchableOpacity
-          onPress={() => onQuantityChange(item.cardId, item.quantity - 1)}
-          style={styles.qtyButtonSmall}
-          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-          accessibilityLabel={`Remove one ${item.card.name}`}
+          onPress={onPress}
+          activeOpacity={0.7}
+          accessibilityLabel={`${item.card.name}, ${item.quantity} ${item.quantity === 1 ? 'copy' : 'copies'}`}
           accessibilityRole="button"
         >
-          <MaterialCommunityIcons name="minus" size={10} color={COLORS.gray} />
+          <Image
+            source={{ uri: item.card.image }}
+            style={styles.cardImageGrid4}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+          />
         </TouchableOpacity>
-        <Text style={styles.quantitySmall}>{item.quantity}</Text>
-        <TouchableOpacity
-          onPress={() => onQuantityChange(item.cardId, item.quantity + 1)}
-          style={styles.qtyButtonSmall}
-          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-          accessibilityLabel={`Add one ${item.card.name}`}
-          accessibilityRole="button"
-        >
-          <MaterialCommunityIcons name="plus" size={10} color={COLORS.gray} />
-        </TouchableOpacity>
+
+        <Text style={styles.cardNameGrid4} numberOfLines={1}>
+          {item.card.name}
+        </Text>
+        <Text style={styles.cardPriceGrid4}>
+          ${(getCardPrice(item.card) * item.quantity).toFixed(2)}
+        </Text>
+
+        <View style={styles.quantityControlGrid4}>
+          <TouchableOpacity
+            onPress={() => onQuantityChange(item.cardId, item.quantity - 1)}
+            style={styles.qtyButtonMini}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            accessibilityLabel={`Remove one ${item.card.name}`}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons name="minus" size={9} color={COLORS.gray} />
+          </TouchableOpacity>
+          <Text style={styles.quantityMini}>{item.quantity}</Text>
+          <TouchableOpacity
+            onPress={() => onQuantityChange(item.cardId, item.quantity + 1)}
+            style={styles.qtyButtonMini}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            accessibilityLabel={`Add one ${item.card.name}`}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons name="plus" size={9} color={COLORS.gray} />
+          </TouchableOpacity>
+        </View>
+
+        {/* P&L Row */}
+        {showPLPanel && (
+          <View style={styles.plRowGrid4}>
+            {editingPLCardId === item.cardId ? (
+              <TextInput
+                style={styles.plInputGrid4}
+                value={editingPLValue}
+                onChangeText={setEditingPLValue}
+                onBlur={async () => {
+                  await handlePLBlur(item, editingPLValue, onSavePurchasePrice, setEditingPLCardId);
+                }}
+                keyboardType="decimal-pad"
+                placeholder="$"
+                placeholderTextColor={COLORS.gray}
+                autoFocus
+                accessibilityLabel={`Purchase price for ${item.card.name}`}
+              />
+            ) : (
+              <TouchableOpacity
+                onPress={() => {
+                  setEditingPLCardId(item.cardId);
+                  setEditingPLValue(purchasePrices[item.cardId]?.toString() || '');
+                }}
+                accessibilityLabel={`Edit purchase price for ${item.card.name}`}
+                accessibilityRole="button"
+              >
+                <Text
+                  style={[
+                    styles.plValueGrid4,
+                    {
+                      color: (() => {
+                        const buy = purchasePrices[item.cardId];
+                        if (!buy) return COLORS.gray;
+                        const currentPrice = getCardPrice(item.card);
+                        return currentPrice >= buy ? COLORS.success : COLORS.danger;
+                      })(),
+                    },
+                  ]}
+                >
+                  {purchasePrices[item.cardId] ? `$${purchasePrices[item.cardId]}` : '$-'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
       </View>
-    </TouchableOpacity>
-  );
-});
+    );
+  }
+);
+
+/**
+ * List view card item — horizontal row with image, info, and qty controls on right
+ */
+export const CollectionCardListItem = memo(
+  ({
+    item,
+    onPress,
+    onQuantityChange,
+    getCardPrice,
+    showPLPanel,
+    editingPLCardId,
+    setEditingPLCardId,
+    editingPLValue,
+    setEditingPLValue,
+    purchasePrices,
+    onSavePurchasePrice,
+  }) => {
+    return (
+      <TouchableOpacity
+        style={styles.cardRowList}
+        onPress={onPress}
+        activeOpacity={0.7}
+        accessibilityLabel={`${item.card.name}, ${item.quantity} ${item.quantity === 1 ? 'copy' : 'copies'}`}
+        accessibilityRole="button"
+      >
+        <Image
+          source={{ uri: item.card.image }}
+          style={styles.cardImageList}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+        />
+
+        <View style={styles.cardInfoList}>
+          <Text style={styles.cardName} numberOfLines={1}>
+            {item.card.name}
+          </Text>
+          <Text style={styles.cardSetList}>
+            {item.card.set_name} • {item.card.rarity}
+          </Text>
+          <View>
+            <Text style={styles.cardPriceList}>
+              ${(getCardPrice(item.card) * item.quantity).toFixed(2)}
+            </Text>
+            <Text style={styles.cardUnitPriceList}>
+              ×{item.quantity} × ${getCardPrice(item.card).toFixed(2)}
+            </Text>
+          </View>
+
+          {/* P&L Input Row */}
+          {showPLPanel && (
+            <View style={styles.plInputRow}>
+              {editingPLCardId === item.cardId ? (
+                <TextInput
+                  style={styles.plInput}
+                  value={editingPLValue}
+                  onChangeText={setEditingPLValue}
+                  placeholder="Purchase price..."
+                  placeholderTextColor={COLORS.gray}
+                  keyboardType="decimal-pad"
+                  onBlur={async () => {
+                    await handlePLBlur(
+                      item,
+                      editingPLValue,
+                      onSavePurchasePrice,
+                      setEditingPLCardId
+                    );
+                  }}
+                  autoFocus
+                />
+              ) : (
+                <TouchableOpacity
+                  style={styles.plInputTap}
+                  onPress={() => {
+                    setEditingPLCardId(item.cardId);
+                    setEditingPLValue(purchasePrices[item.cardId]?.toString() || '');
+                  }}
+                  accessibilityLabel={`Edit purchase price for ${item.card.name}`}
+                  accessibilityRole="button"
+                >
+                  <MaterialCommunityIcons name="pencil-outline" size={12} color={COLORS.gray} />
+                  <Text style={styles.plInputTapText}>
+                    {purchasePrices[item.cardId]
+                      ? `Bought $${purchasePrices[item.cardId].toFixed(2)}`
+                      : 'Purchase price'}
+                  </Text>
+                  {purchasePrices[item.cardId] && (
+                    <Text
+                      style={[
+                        styles.plCardPL,
+                        {
+                          color:
+                            getCardPrice(item.card) * item.quantity >
+                            purchasePrices[item.cardId] * item.quantity
+                              ? COLORS.success
+                              : COLORS.danger,
+                        },
+                      ]}
+                    >
+                      {getCardPrice(item.card) - purchasePrices[item.cardId] >= 0 ? '+' : ''}$
+                      {(
+                        (getCardPrice(item.card) - purchasePrices[item.cardId]) *
+                        item.quantity
+                      ).toFixed(2)}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+        </View>
+
+        <View style={styles.quantityControlList}>
+          <TouchableOpacity
+            onPress={() => onQuantityChange(item.cardId, item.quantity - 1)}
+            style={styles.qtyButtonSmall}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            accessibilityLabel={`Remove one ${item.card.name}`}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons name="minus" size={10} color={COLORS.gray} />
+          </TouchableOpacity>
+          <Text style={styles.quantitySmall}>{item.quantity}</Text>
+          <TouchableOpacity
+            onPress={() => onQuantityChange(item.cardId, item.quantity + 1)}
+            style={styles.qtyButtonSmall}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            accessibilityLabel={`Add one ${item.card.name}`}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons name="plus" size={10} color={COLORS.gray} />
+          </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
+    );
+  }
+);
 
 const styles = StyleSheet.create({
   /* ===== GRID VIEW STYLES (2-col) ===== */
@@ -365,6 +406,7 @@ const styles = StyleSheet.create({
     width: '48%',
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: COLORS.darkGray,
     overflow: 'hidden',
@@ -373,6 +415,7 @@ const styles = StyleSheet.create({
   cardTile: {
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     position: 'relative',
   },
@@ -432,13 +475,14 @@ const styles = StyleSheet.create({
   },
   cardId: {
     color: COLORS.gray,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '500',
   },
   qtyButton: {
     width: 16,
     height: 16,
     borderRadius: 8,
+    borderCurve: 'continuous',
     borderWidth: 0.8,
     borderColor: 'rgba(150,150,170,0.4)',
     backgroundColor: 'rgba(255,255,255,0.05)',
@@ -459,6 +503,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingBottom: 4,
     overflow: 'hidden',
   },
@@ -471,7 +516,7 @@ const styles = StyleSheet.create({
   },
   cardNameGrid4: {
     color: COLORS.white,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',
     paddingHorizontal: 2,
@@ -479,7 +524,7 @@ const styles = StyleSheet.create({
   },
   cardPriceGrid4: {
     color: COLORS.accent,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     marginBottom: 2,
   },
@@ -494,6 +539,7 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
+    borderCurve: 'continuous',
     borderWidth: 0.8,
     borderColor: 'rgba(150,150,170,0.4)',
     backgroundColor: 'rgba(255,255,255,0.05)',
@@ -502,7 +548,7 @@ const styles = StyleSheet.create({
   },
   quantityMini: {
     color: COLORS.white,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     minWidth: 14,
     textAlign: 'center',
@@ -513,7 +559,7 @@ const styles = StyleSheet.create({
   },
   plInputGrid4: {
     color: COLORS.white,
-    fontSize: 9,
+    fontSize: 11,
     textAlign: 'center',
     borderBottomWidth: 1,
     borderBottomColor: COLORS.accent,
@@ -521,7 +567,7 @@ const styles = StyleSheet.create({
     width: '80%',
   },
   plValueGrid4: {
-    fontSize: 9,
+    fontSize: 11,
     textAlign: 'center',
   },
 
@@ -531,6 +577,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     marginBottom: SIZES.sm,
     marginHorizontal: SIZES.lg,
     padding: SIZES.sm,
@@ -539,6 +586,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 70,
     borderRadius: 4,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.darkGray,
     marginRight: SIZES.md,
   },
@@ -563,7 +611,7 @@ const styles = StyleSheet.create({
   },
   cardUnitPriceList: {
     color: COLORS.gray,
-    fontSize: 10,
+    fontSize: 11,
     textAlign: 'right',
     marginTop: 2,
   },
@@ -576,6 +624,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
+    borderCurve: 'continuous',
     borderWidth: 0.8,
     borderColor: 'rgba(150,150,170,0.4)',
     backgroundColor: 'rgba(255,255,255,0.05)',
@@ -612,6 +661,7 @@ const styles = StyleSheet.create({
   plInput: {
     backgroundColor: COLORS.background,
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingHorizontal: SIZES.sm,
     paddingVertical: 4,
     color: COLORS.white,

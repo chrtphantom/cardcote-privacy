@@ -3,14 +3,17 @@
 
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
+import Constants from 'expo-constants';
+
+const extra = Constants.expoConfig?.extra || {};
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDydeA5fPX0Ki4nnt6Vv51raVlIM0ef7hE",
-  authDomain: "tcgtrading-28242.firebaseapp.com",
-  projectId: "tcgtrading-28242",
-  storageBucket: "tcgtrading-28242.firebasestorage.app",
-  messagingSenderId: "303778055387",
-  appId: "1:303778055387:web:2f7d16f9e86ef73b8078fe",
+  apiKey: extra.firebaseApiKey || process.env.FIREBASE_API_KEY,
+  authDomain: extra.firebaseAuthDomain || process.env.FIREBASE_AUTH_DOMAIN,
+  projectId: extra.firebaseProjectId || process.env.FIREBASE_PROJECT_ID,
+  storageBucket: extra.firebaseStorageBucket || process.env.FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: extra.firebaseMessagingSenderId || process.env.FIREBASE_MESSAGING_SENDER_ID,
+  appId: extra.firebaseAppId || process.env.FIREBASE_APP_ID,
 };
 
 // Initialise Firebase (une seule fois au démarrage)

@@ -1,4 +1,4 @@
-import React from 'react';
+import { ROUTES } from '../constants/routes';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
@@ -20,7 +20,7 @@ const PremiumGate = ({ feature, children, fallback, overlay = false }) => {
         </View>
         <TouchableOpacity
           style={styles.overlay}
-          onPress={() => navigation.navigate('Settings')}
+          onPress={() => navigation.navigate(ROUTES.SETTINGS)}
           activeOpacity={0.9}
         >
           <MaterialCommunityIcons name="lock" size={28} color={COLORS.white} />
@@ -37,7 +37,7 @@ const PremiumGate = ({ feature, children, fallback, overlay = false }) => {
   return (
     <TouchableOpacity
       style={styles.prompt}
-      onPress={() => navigation.navigate('Settings')}
+      onPress={() => navigation.navigate(ROUTES.SETTINGS)}
       activeOpacity={0.8}
     >
       <MaterialCommunityIcons name="lock-outline" size={20} color={COLORS.accent} />
@@ -62,6 +62,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: 'rgba(26,26,46,0.88)',
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
     gap: SIZES.xs,
@@ -83,6 +84,7 @@ const styles = StyleSheet.create({
     gap: SIZES.sm,
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     borderWidth: 1,
     borderColor: COLORS.accent + '40',

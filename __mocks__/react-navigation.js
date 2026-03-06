@@ -1,0 +1,1 @@
+module.exports = { useNavigation: jest.fn(() => ({ navigate: jest.fn(), goBack: jest.fn() })), useRoute: jest.fn(() => ({ params: {} })), useFocusEffect: jest.fn(), NavigationContainer: 'NavigationContainer' };

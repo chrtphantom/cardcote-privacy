@@ -1,7 +1,16 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
-import { RARITY_COLORS, RARITY_ICONS, COLOR_ICONS, COLOR_COLORS, CATEGORY_ICONS, RARITY_ORDER_NO_PROMO as RARITY_ORDER, COLOR_ORDER, CATEGORY_ORDER } from '../constants/cardConstants';
+import {
+  RARITY_COLORS,
+  RARITY_ICONS,
+  COLOR_ICONS,
+  COLOR_COLORS,
+  CATEGORY_ICONS,
+  RARITY_ORDER_NO_PROMO as RARITY_ORDER,
+  COLOR_ORDER,
+  CATEGORY_ORDER,
+} from '../constants/cardConstants';
 import SvgIcon from './SvgIcon';
 
 const CollectionStatsCarousel = ({
@@ -25,15 +34,24 @@ const CollectionStatsCarousel = ({
   return (
     <View
       style={styles.sliderContainer}
-      onTouchStart={(e) => { touchStartX.current = e.nativeEvent.pageX; touchStartY.current = e.nativeEvent.pageY; }}
+      onTouchStart={(e) => {
+        touchStartX.current = e.nativeEvent.pageX;
+        touchStartY.current = e.nativeEvent.pageY;
+      }}
       onTouchEnd={(e) => {
         const diffX = e.nativeEvent.pageX - touchStartX.current;
         const diffY = e.nativeEvent.pageY - touchStartY.current;
         // Only swipe if horizontal movement > 50px AND horizontal > vertical (real swipe, not a tap)
         if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
-          if (diffX > 0) { setActiveSlide(prev => Math.max(0, prev - 1)); }
-          else { setActiveSlide(prev => Math.min(3, prev + 1)); }
-          setSelectedSet(null); setSelectedRarity(null); setSelectedColor(null); setSelectedCategory(null);
+          if (diffX > 0) {
+            setActiveSlide((prev) => Math.max(0, prev - 1));
+          } else {
+            setActiveSlide((prev) => Math.min(3, prev + 1));
+          }
+          setSelectedSet(null);
+          setSelectedRarity(null);
+          setSelectedColor(null);
+          setSelectedCategory(null);
         }
       }}
     >
@@ -50,7 +68,9 @@ const CollectionStatsCarousel = ({
                   accessibilityLabel="Switch to full set mode"
                   accessibilityRole="button"
                 >
-                  <Text style={[styles.modeBtnText, fullSetMode && styles.modeBtnTextActive]}>Full-set</Text>
+                  <Text style={[styles.modeBtnText, fullSetMode && styles.modeBtnTextActive]}>
+                    Full-set
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.modeBtn, !fullSetMode && styles.modeBtnActive]}
@@ -58,7 +78,9 @@ const CollectionStatsCarousel = ({
                   accessibilityLabel="Switch to unique mode"
                   accessibilityRole="button"
                 >
-                  <Text style={[styles.modeBtnText, !fullSetMode && styles.modeBtnTextActive]}>Unique</Text>
+                  <Text style={[styles.modeBtnText, !fullSetMode && styles.modeBtnTextActive]}>
+                    Unique
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -74,11 +96,30 @@ const CollectionStatsCarousel = ({
                   accessibilityRole="button"
                 >
                   <View style={[styles.barRow, isSelected && styles.barRowSelected]}>
-                    <Text style={[styles.barLabel, { width: 110 }, isSelected && styles.barLabelSelected]} numberOfLines={1}>{code} - {setName}</Text>
+                    <Text
+                      style={[
+                        styles.barLabel,
+                        { width: 110 },
+                        isSelected && styles.barLabelSelected,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {code} - {setName}
+                    </Text>
                     <View style={styles.barTrack}>
-                      <View style={[styles.barFill, { width: `${Math.max(pct, 1)}%`, backgroundColor: isSelected ? COLORS.accent : 'rgba(233,69,96,0.6)' }]} />
+                      <View
+                        style={[
+                          styles.barFill,
+                          {
+                            width: `${Math.max(pct, 1)}%`,
+                            backgroundColor: isSelected ? COLORS.accent : 'rgba(233,69,96,0.6)',
+                          },
+                        ]}
+                      />
                     </View>
-                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>{owned}/{total}</Text>
+                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>
+                      {owned}/{total}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -92,7 +133,7 @@ const CollectionStatsCarousel = ({
             <View style={styles.slideTitleRow}>
               <Text style={styles.slideTitle}>By Rarity</Text>
             </View>
-            {RARITY_ORDER.filter(r => stats.byRarity[r]).map(rarity => {
+            {RARITY_ORDER.filter((r) => stats.byRarity[r]).map((rarity) => {
               const data = stats.byRarity[rarity] || { owned: 0, total: 0 };
               const pct = data.total > 0 ? (data.owned / data.total) * 100 : 0;
               const isSelected = selectedRarity === rarity;
@@ -108,11 +149,25 @@ const CollectionStatsCarousel = ({
                     <View style={styles.barIcon}>
                       <SvgIcon uri={RARITY_ICONS[rarity]} width={20} height={20} />
                     </View>
-                    <Text style={[styles.barLabel, isSelected && styles.barLabelSelected]}>{rarity}</Text>
+                    <Text style={[styles.barLabel, isSelected && styles.barLabelSelected]}>
+                      {rarity}
+                    </Text>
                     <View style={styles.barTrack}>
-                      <View style={[styles.barFill, { width: `${Math.max(pct, 1)}%`, backgroundColor: isSelected ? (RARITY_COLORS[rarity] || COLORS.accent) : `${RARITY_COLORS[rarity] || COLORS.accent}99` }]} />
+                      <View
+                        style={[
+                          styles.barFill,
+                          {
+                            width: `${Math.max(pct, 1)}%`,
+                            backgroundColor: isSelected
+                              ? RARITY_COLORS[rarity] || COLORS.accent
+                              : `${RARITY_COLORS[rarity] || COLORS.accent}99`,
+                          },
+                        ]}
+                      />
                     </View>
-                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>{data.owned}/{data.total}</Text>
+                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>
+                      {data.owned}/{data.total}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -126,7 +181,7 @@ const CollectionStatsCarousel = ({
             <View style={styles.slideTitleRow}>
               <Text style={styles.slideTitle}>By Color</Text>
             </View>
-            {COLOR_ORDER.filter(c => stats.byColor[c]).map(color => {
+            {COLOR_ORDER.filter((c) => stats.byColor[c]).map((color) => {
               const data = stats.byColor[color] || { owned: 0, total: 0 };
               const pct = data.total > 0 ? (data.owned / data.total) * 100 : 0;
               const isSelected = selectedColor === color;
@@ -142,11 +197,25 @@ const CollectionStatsCarousel = ({
                     <View style={styles.barIcon}>
                       <SvgIcon uri={COLOR_ICONS[color]} width={20} height={20} />
                     </View>
-                    <Text style={[styles.barLabel, isSelected && styles.barLabelSelected]}>{color}</Text>
+                    <Text style={[styles.barLabel, isSelected && styles.barLabelSelected]}>
+                      {color}
+                    </Text>
                     <View style={styles.barTrack}>
-                      <View style={[styles.barFill, { width: `${Math.max(pct, 1)}%`, backgroundColor: isSelected ? (COLOR_COLORS[color] || COLORS.accent) : `${COLOR_COLORS[color] || COLORS.accent}99` }]} />
+                      <View
+                        style={[
+                          styles.barFill,
+                          {
+                            width: `${Math.max(pct, 1)}%`,
+                            backgroundColor: isSelected
+                              ? COLOR_COLORS[color] || COLORS.accent
+                              : `${COLOR_COLORS[color] || COLORS.accent}99`,
+                          },
+                        ]}
+                      />
                     </View>
-                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>{data.owned}/{data.total}</Text>
+                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>
+                      {data.owned}/{data.total}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -160,7 +229,7 @@ const CollectionStatsCarousel = ({
             <View style={styles.slideTitleRow}>
               <Text style={styles.slideTitle}>By Category</Text>
             </View>
-            {CATEGORY_ORDER.filter(c => stats.byCategory[c]).map(cat => {
+            {CATEGORY_ORDER.filter((c) => stats.byCategory[c]).map((cat) => {
               const data = stats.byCategory[cat] || { owned: 0, total: 0 };
               const pct = data.total > 0 ? (data.owned / data.total) * 100 : 0;
               const isSelected = selectedCategory === cat;
@@ -176,11 +245,23 @@ const CollectionStatsCarousel = ({
                     <View style={styles.barIcon}>
                       <SvgIcon uri={CATEGORY_ICONS[cat]} width={20} height={20} />
                     </View>
-                    <Text style={[styles.barLabel, isSelected && styles.barLabelSelected]}>{cat}</Text>
+                    <Text style={[styles.barLabel, isSelected && styles.barLabelSelected]}>
+                      {cat}
+                    </Text>
                     <View style={styles.barTrack}>
-                      <View style={[styles.barFill, { width: `${Math.max(pct, 1)}%`, backgroundColor: isSelected ? COLORS.accent : 'rgba(233,69,96,0.5)' }]} />
+                      <View
+                        style={[
+                          styles.barFill,
+                          {
+                            width: `${Math.max(pct, 1)}%`,
+                            backgroundColor: isSelected ? COLORS.accent : 'rgba(233,69,96,0.5)',
+                          },
+                        ]}
+                      />
                     </View>
-                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>{data.owned}/{data.total}</Text>
+                    <Text style={[styles.barPct, isSelected && styles.barPctSelected]}>
+                      {data.owned}/{data.total}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -191,11 +272,17 @@ const CollectionStatsCarousel = ({
 
       {/* Dot indicators */}
       <View style={styles.dotsRow}>
-        {[0, 1, 2, 3].map(i => (
+        {[0, 1, 2, 3].map((i) => (
           <TouchableOpacity
             key={i}
             style={[styles.dot, activeSlide === i && styles.dotActive]}
-            onPress={() => { setActiveSlide(i); setSelectedSet(null); setSelectedRarity(null); setSelectedColor(null); setSelectedCategory(null); }}
+            onPress={() => {
+              setActiveSlide(i);
+              setSelectedSet(null);
+              setSelectedRarity(null);
+              setSelectedColor(null);
+              setSelectedCategory(null);
+            }}
             accessibilityLabel={'Go to slide ' + (i + 1)}
             accessibilityRole="button"
           />
@@ -213,6 +300,7 @@ const styles = StyleSheet.create({
   slide: {
     backgroundColor: COLORS.card,
     borderRadius: SIZES.lg,
+    borderCurve: 'continuous',
     padding: SIZES.lg,
     minHeight: 120,
   },
@@ -235,6 +323,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: 6,
+    borderCurve: 'continuous',
   },
   barRowSelected: {
     backgroundColor: 'rgba(233,69,96,0.15)',
@@ -261,14 +350,16 @@ const styles = StyleSheet.create({
     height: 8,
     backgroundColor: COLORS.darkGray,
     borderRadius: 4,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   barPct: {
-    fontSize: 10,
+    fontSize: 11,
     color: COLORS.gray,
     width: 46,
     textAlign: 'right',
@@ -287,6 +378,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.lightGray,
   },
   dotActive: {
@@ -296,6 +388,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: COLORS.darkGray,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     marginBottom: SIZES.md,
     overflow: 'hidden',
   },
@@ -306,6 +399,7 @@ const styles = StyleSheet.create({
   modeBtnActive: {
     backgroundColor: COLORS.accent,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
   },
   modeBtnText: {
     color: COLORS.gray,

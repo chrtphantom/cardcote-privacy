@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { ROUTES } from '../constants/routes';
+import { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,13 +7,18 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
+  Linking,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES } from '../constants/theme';
 import { usePremium } from '../contexts/PremiumContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { getDigestSettings, saveDigestSettings, getPortfolioHistory } from '../services/storage';
-import { scheduleDailyDigest, cancelDailyDigest, registerForPushNotifications } from '../services/notifications';
+import {
+  scheduleDailyDigest,
+  cancelDailyDigest,
+  registerForPushNotifications,
+} from '../services/notifications';
 
 const SettingsScreen = ({ navigation }) => {
   const { isPremium, limits } = usePremium();
@@ -29,47 +35,52 @@ const SettingsScreen = ({ navigation }) => {
     })();
   }, []);
 
-  const handleDigestToggle = useCallback(async (value) => {
-    setDigestEnabled(value);
-    const settings = { enabled: value, hour: digestHour, minute: 0 };
-    await saveDigestSettings(settings);
+  const handleDigestToggle = useCallback(
+    async (value) => {
+      setDigestEnabled(value);
+      const settings = { enabled: value, hour: digestHour, minute: 0 };
+      await saveDigestSettings(settings);
 
-    if (value) {
-      await registerForPushNotifications();
-      const history = await getPortfolioHistory();
-      const lastTwo = history.slice(-2);
-      const currentValue = lastTwo.length > 0 ? lastTwo[lastTwo.length - 1].value : 0;
-      const previousValue = lastTwo.length > 1 ? lastTwo[lastTwo.length - 2].value : currentValue;
-      const mode = limits.dailyDigest;
-      await scheduleDailyDigest(currentValue, previousValue, null, null, mode);
-    } else {
-      await cancelDailyDigest();
-    }
-  }, [digestHour, limits.dailyDigest]);
+      if (value) {
+        await registerForPushNotifications();
+        const history = await getPortfolioHistory();
+        const lastTwo = history.slice(-2);
+        const currentValue = lastTwo.length > 0 ? lastTwo[lastTwo.length - 1].value : 0;
+        const previousValue = lastTwo.length > 1 ? lastTwo[lastTwo.length - 2].value : currentValue;
+        const mode = limits.dailyDigest;
+        await scheduleDailyDigest(currentValue, previousValue, null, null, mode);
+      } else {
+        await cancelDailyDigest();
+      }
+    },
+    [digestHour, limits.dailyDigest]
+  );
 
-  const handleHourChange = useCallback(async (delta) => {
-    const newHour = (digestHour + delta + 24) % 24;
-    setDigestHour(newHour);
-    const settings = { enabled: digestEnabled, hour: newHour, minute: 0 };
-    await saveDigestSettings(settings);
+  const handleHourChange = useCallback(
+    async (delta) => {
+      const newHour = (digestHour + delta + 24) % 24;
+      setDigestHour(newHour);
+      const settings = { enabled: digestEnabled, hour: newHour, minute: 0 };
+      await saveDigestSettings(settings);
 
-    if (digestEnabled) {
-      const history = await getPortfolioHistory();
-      const lastTwo = history.slice(-2);
-      const currentValue = lastTwo.length > 0 ? lastTwo[lastTwo.length - 1].value : 0;
-      const previousValue = lastTwo.length > 1 ? lastTwo[lastTwo.length - 2].value : currentValue;
-      await scheduleDailyDigest(currentValue, previousValue, null, null, limits.dailyDigest);
-    }
-  }, [digestHour, digestEnabled, limits.dailyDigest]);
+      if (digestEnabled) {
+        const history = await getPortfolioHistory();
+        const lastTwo = history.slice(-2);
+        const currentValue = lastTwo.length > 0 ? lastTwo[lastTwo.length - 1].value : 0;
+        const previousValue = lastTwo.length > 1 ? lastTwo[lastTwo.length - 2].value : currentValue;
+        await scheduleDailyDigest(currentValue, previousValue, null, null, limits.dailyDigest);
+      }
+    },
+    [digestHour, digestEnabled, limits.dailyDigest]
+  );
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-
       {/* Section Premium */}
       <Text style={styles.sectionTitle}>SUBSCRIPTION</Text>
       <TouchableOpacity
         style={styles.row}
-        onPress={() => navigation.navigate('Premium')}
+        onPress={() => navigation.navigate(ROUTES.PREMIUM)}
         activeOpacity={0.7}
       >
         <View style={styles.rowLeft}>
@@ -110,9 +121,7 @@ const SettingsScreen = ({ navigation }) => {
           <View style={styles.rowText}>
             <Text style={styles.rowLabel}>Daily Digest</Text>
             <Text style={styles.rowValue}>
-              {isPremium
-                ? 'Portfolio summary every morning'
-                : 'Mondays only — Upgrade for daily'}
+              {isPremium ? 'Portfolio summary every morning' : 'Mondays only — Upgrade for daily'}
             </Text>
           </View>
         </View>
@@ -142,9 +151,7 @@ const SettingsScreen = ({ navigation }) => {
             >
               <MaterialCommunityIcons name="minus" size={16} color={COLORS.white} />
             </TouchableOpacity>
-            <Text style={styles.hourText}>
-              {String(digestHour).padStart(2, '0')}:00
-            </Text>
+            <Text style={styles.hourText}>{String(digestHour).padStart(2, '0')}:00</Text>
             <TouchableOpacity
               style={styles.hourBtn}
               onPress={() => handleHourChange(1)}
@@ -195,21 +202,45 @@ const SettingsScreen = ({ navigation }) => {
 
       {/* Legal Section */}
       <Text style={styles.sectionTitle}>LEGAL</Text>
-      <View style={styles.row}>
+      <TouchableOpacity
+        style={styles.row}
+        activeOpacity={0.7}
+        onPress={() => Linking.openURL('https://cardcote.app/privacy')}
+        accessibilityLabel="Open privacy policy"
+        accessibilityRole="link"
+      >
         <View style={styles.rowLeft}>
           <MaterialCommunityIcons name="shield-check-outline" size={22} color={COLORS.gray} />
           <View style={styles.rowText}>
             <Text style={styles.rowLabel}>Privacy Policy</Text>
+            <Text style={styles.rowValue}>How we handle your data</Text>
           </View>
         </View>
-      </View>
+        <MaterialCommunityIcons name="open-in-new" size={18} color={COLORS.gray} />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.row}
+        activeOpacity={0.7}
+        onPress={() => Linking.openURL('https://cardcote.app/terms')}
+        accessibilityLabel="Open terms of service"
+        accessibilityRole="link"
+      >
+        <View style={styles.rowLeft}>
+          <MaterialCommunityIcons name="file-document-outline" size={22} color={COLORS.gray} />
+          <View style={styles.rowText}>
+            <Text style={styles.rowLabel}>Terms of Service</Text>
+            <Text style={styles.rowValue}>Usage conditions</Text>
+          </View>
+        </View>
+        <MaterialCommunityIcons name="open-in-new" size={18} color={COLORS.gray} />
+      </TouchableOpacity>
 
       {/* Footer */}
       <Text style={styles.footer}>
         CardCote is not affiliated with Riot Games or Riftbound.{'\n'}
         Data via DotGG API.
       </Text>
-
     </ScrollView>
   );
 };
@@ -238,6 +269,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: COLORS.card,
     borderRadius: SIZES.radius,
+    borderCurve: 'continuous',
     padding: SIZES.md,
     marginBottom: SIZES.xs,
   },
@@ -264,6 +296,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.accent,
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: SIZES.sm,
     paddingVertical: SIZES.xs,
     gap: 4,
@@ -282,6 +315,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: COLORS.lightGray + '30',
     alignItems: 'center',
     justifyContent: 'center',
